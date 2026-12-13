@@ -1,0 +1,20 @@
+{
+  "id": "tanana",
+  "name": "Tanana, Alaska",
+  "idPrefix": "TN",
+  "bounds": [-152.195, 65.155, -151.970, 65.205],
+  "discoveryBounds": [-152.24, 65.13, -151.91, 65.23],
+  "boundsPaddingM": [600, 1100, 600, 550],
+  "focus": [-152.084, 65.173],
+  "homeDistanceM": 5800,
+  "riverLabel": [-152.091, 65.1651],
+  "waterRelations": [1490488],
+  "terrain": {
+    "width": 769,
+    "height": 433,
+    "usgsRasterIds": [7595, 7753],
+    "contourIntervalM": 10,
+    "verticalDatum": "NAVD 88",
+    "sceneDatumOffsetM": 8.384
+  }
+}

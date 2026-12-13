@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { once } from 'node:events';
+import { serve } from './serve.mjs';
+
+const records = JSON.parse(await readFile('public/communities/tanana/buildings.json'));
+const example = records.filter(item => item.footprintAreaM2 >= 100 && item.footprintAreaM2 < 200)
+  .sort((a, b) => Math.abs(a.coordinates[0] + 152.08) - Math.abs(b.coordinates[0] + 152.08))[0];
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+});
+const server = process.argv[2] ? null : serve();
+if (server) await once(server, 'listening');
+const url = process.argv[2] ?? `http://127.0.0.1:${server.address().port}/community-atlas/`;
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', error => errors.push(error.message));
+page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+page.on('requestfailed', request => errors.push(`${request.failure()?.errorText}: ${request.url()}`));
+page.on('response', response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+const screenshot = async name => {
+  await page.waitForTimeout(650);
+  await page.screenshot({ path: `artifacts/${name}.png` });
+};
+try {
+  await mkdir('artifacts', { recursive: true });
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
+  await page.locator('#map-shell[data-ready="true"]').waitFor({ timeout: 30_000 });
+  await page.locator('#scale').waitFor({ timeout: 30_000 });
+  assert.match(await page.locator('#summary').innerText(), new RegExp(String(records.length)));
+  assert.match(await page.locator('#map-status').innerText(), /USGS 3DEP terrain/);
+  assert.equal(await page.locator('#map canvas').count(), 1);
+  await screenshot('overview');
+
+  const timing = await page.evaluate(() => {
+    const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+    return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
+      encodedBody: entries.reduce((sum, entry) => sum + entry.encodedBodySize, 0) };
+  });
+  await page.locator('#building-query').fill(example.id);
+  await page.locator('#building-search button').click();
+  assert.equal(await page.locator('#building-id').innerText(), example.id);
+  assert.match(await page.locator('#building-fields').innerText(), /Footprint[\s\S]*Ground[\s\S]*GIS Derived/);
+  await screenshot('building');
+
+  await page.locator('#clear-building').click();
+  const canvas = await page.locator('#map canvas').boundingBox();
+  for (const shift of [0, -12, -22, 10, -30]) {
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2 + shift);
+    if (await page.locator('#inspector').isVisible()) break;
+  }
+  assert.equal(await page.locator('#building-id').innerText(), example.id, 'Clicking 3D geometry must select the building');
+
+  await page.locator('#editor summary').click();
+  await page.locator('#edit-height').fill('26.5');
+  await page.locator('#edit-roof').selectOption('gabled');
+  await page.locator('#edit-form button[type="submit"]').click();
+  assert.match(await page.locator('#building-fields').innerText(), /26.5 ft[\s\S]*Browser-local estimate[\s\S]*gabled/);
+  const downloadReady = page.waitForEvent('download');
+  await page.locator('#export-data').click();
+  const download = await downloadReady;
+  const exported = JSON.parse(await readFile(await download.path()));
+  assert.equal(exported.find(item => item.id === example.id).roofType, 'gabled');
+  assert.ok(exported.find(item => item.id === example.id).footprint);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('#map-shell[data-ready="true"]').waitFor();
+  await page.locator('#building-query').fill(example.id);
+  await page.locator('#building-search button').click();
+  assert.match(await page.locator('#building-fields').innerText(), /26.5 ft/);
+  await page.locator('#editor summary').click();
+  await page.locator('#restore-building').click();
+  await page.locator('#clear-building').click();
+
+  for (const name of ['terrain', 'basemap', 'roads', 'buildings']) {
+    const control = page.locator(`[data-layer="${name}"]`);
+    await control.uncheck();
+    if (name === 'terrain') assert.equal(await page.locator('#map-status').innerText(), 'Terrain hidden');
+    await control.check();
+  }
+  await page.locator('[data-layer="contours"]').check();
+  await page.locator('#home').click();
+  await page.locator('#view-toggle').click();
+  assert.equal(await page.locator('#map-mode').innerText(), '2D map');
+  await screenshot('plan');
+
+  const origin = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
+  await page.locator('[data-measure="distance"]').click();
+  await page.mouse.click(...origin);
+  await page.mouse.click(origin[0] + 41, origin[1] + 25);
+  assert.match(await page.locator('#measure-status').innerText(), /Horizontal distance · [\d,.]+ ft/);
+
+  await page.locator('[data-measure="area"]').click();
+  await page.mouse.click(...origin);
+  await page.mouse.click(origin[0] + 41, origin[1] + 25);
+  await page.mouse.click(origin[0] + 60, origin[1] - 35);
+  await page.locator('#finish-measure').click();
+  assert.match(await page.locator('#measure-status').innerText(), /Area · [\d,]+ sq ft/);
+
+  await page.locator('[data-measure="elevation"]').click();
+  await page.mouse.click(...origin);
+  assert.match(await page.locator('#measure-status').innerText(), /ft · NAVD 88/);
+  await page.locator('#clear-measure').click();
+
+  await page.locator('#view-toggle').click();
+  await page.locator('#zoom-in').click();
+  await page.locator('#zoom-out').click();
+  await page.locator('#compass').click();
+  await page.locator('#home').click();
+  await page.locator('#panel-toggle').click();
+  assert.equal(await page.locator('#sidebar').isVisible(), false);
+  await page.locator('#panel-toggle').click();
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+  mobile.on('pageerror', error => errors.push(error.message));
+  await mobile.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
+  await mobile.locator('#map-shell[data-ready="true"]').waitFor();
+  assert.equal(await mobile.locator('#sidebar').isVisible(), false);
+  await mobile.locator('#panel-toggle').click();
+  assert.equal(await mobile.locator('#sidebar').isVisible(), true);
+  await mobile.close();
+
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan'] }, null, 2));
+} finally {
+  if (errors.length) console.error(errors);
+  await browser.close();
+  server?.close();
+}

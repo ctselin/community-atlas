@@ -1,0 +1,33 @@
+{
+  "name": "community-atlas",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node scripts/validate.mjs",
+    "build": "node scripts/build.mjs",
+    "acquire": "node scripts/acquire.mjs",
+    "generate": "node scripts/generate.mjs",
+    "verify:browser": "node scripts/smoke.mjs",
+    "serve": "node scripts/serve.mjs",
+    "bounds": "node scripts/suggest-bounds.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "cesium": "1.148.1"
+  },
+  "devDependencies": {
+    "@turf/bbox-clip": "7.5.1",
+    "@xmldom/xmldom": "0.9.12",
+    "geotiff": "3.0.5",
+    "osmtogeojson": "3.0.0-beta.5",
+    "playwright": "1.66.0",
+    "polygon-clipping": "0.15.7"
+  },
+  "overrides": {
+    "osmtogeojson": {
+      "@xmldom/xmldom": "$@xmldom/xmldom"
+    }
+  }
+}

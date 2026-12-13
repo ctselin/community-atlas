@@ -1,0 +1,11 @@
+# Community Atlas development instructions
+
+- Work model first. Keep the initial product focused on public existing-condition geography, terrain, and building models. Keep proposed development in a separate layer with separate provenance.
+- Use source coordinates and real horizontal and vertical scales. Do not exaggerate elevation by default. Use GeoJSON longitude–latitude order in WGS 84 and metres internally. Record the elevation datum and conversion separately from Cesium scene heights. Present feet and square feet by default.
+- Preserve every Building ID when updating a footprint, massing, metadata, or model asset. Use the ID registry overrides to transfer IDs when upstream objects are replaced. Never recycle a retired ID. Review new source keys against existing buildings before release.
+- Preserve field-level verification and provenance. Keep unknowns null. Label default massing, storey assumptions, and user edits as estimated. Require evidence for documented, field-verified, and survey-verified values.
+- Track source URLs, acquisition dates, known survey or collection dates, licences, coordinate systems, resolution, and source limitations. Keep raw downloads in ignored `raw/`. Release only public, redistributable, vetted geography and prototype content.
+- Keep geometry version separate from Building ID. Version source footprints, massing inputs, and replacement asset revisions. Use the versioned model URI for GLB/glTF content changes. Keep footprint fallback and pickability when refining a model. Use metre-based local models anchored at the documented geodetic point.
+- Keep application modules in `src/`, community configuration and derived assets in `public/communities/`, reproducible import scripts in `scripts/`, and decisions in `docs/`. Maintain relative URLs that load from GitHub project pages.
+- Use `npm test` and `npm run build` for changes to release data and the site. For viewer changes, run `npm run verify:browser`. For deployment changes, check the published URL with the browser verifier and confirm successful GitHub Pages jobs. Track initial compressed transfer separately from total deployment bytes.
+- Keep dependencies small and pinned. Avoid paid runtime services, credential requirements, and sensitive archives in this public prototype. Document deliberate gaps and the evidence needed to close them.

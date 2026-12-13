@@ -1,0 +1,193 @@
+import { metersToFeet } from './geography.js';
+
+const C = window.Cesium;
+const normal = C.Color.fromCssColorString('#fbf9ed');
+const selectedColor = C.Color.fromCssColorString('#48b681');
+const outline = C.Color.fromCssColorString('#676e60');
+const selectedOutline = C.Color.fromCssColorString('#123f30');
+const hierarchy = rings => new C.PolygonHierarchy(
+  rings[0].map(point => C.Cartesian3.fromDegrees(...point)),
+  rings.slice(1).map(ring => new C.PolygonHierarchy(ring.map(point => C.Cartesian3.fromDegrees(...point)))),
+);
+
+export class Buildings {
+  constructor(scene, source, labels, terrain, records, footprints, base) {
+    this.source = source;
+    this.labels = labels;
+    this.terrain = terrain;
+    this.base = base;
+    this.scene = scene;
+    this.records = new Map(records.map(building => [building.id, building]));
+    this.footprints = new Map(footprints.map(feature => [feature.id, feature.geometry]));
+    this.entities = new Map();
+    this.selected = null;
+    this.modelRequest = 0;
+    this.storageKey = `community-atlas:${terrain.config.id}:edits:1`;
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.storageKey) ?? '{}');
+      this.edits = Object.fromEntries(Object.entries(stored).filter(([id, edit]) => this.records.has(id) &&
+        edit && Number.isFinite(edit.heightM) && edit.heightM > 0 && edit.heightM <= 150));
+    } catch {
+      this.edits = {};
+    }
+    this.rebuild();
+  }
+
+  polygons(id) {
+    const geometry = this.footprints.get(id);
+    return geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  }
+
+  get(id) {
+    const record = this.records.get(id);
+    const edit = this.edits[id];
+    if (!edit) return record;
+    return { ...record, ...edit,
+      verification: { ...record.verification,
+        name: edit.name === record.name ? record.verification.name : edit.name ? 'Estimated' : null,
+        height: edit.heightM === record.heightM ? record.verification.height : 'Estimated',
+        roof: edit.roofType === record.roofType ? record.verification.roof : edit.roofType ? 'Estimated' : null },
+      heightBasis: edit.heightM === record.heightM ? record.heightBasis : 'Browser-local estimate',
+    };
+  }
+
+  save(id, fields) {
+    const record = this.records.get(id);
+    const massingChanged = fields.heightM !== record.heightM;
+    this.edits[id] = { ...fields, localEdit: true, lastUpdated: new Date().toISOString().slice(0, 10),
+      geometryVersion: massingChanged && !record.model ? `${record.geometryVersion}+local-${fields.heightM.toFixed(3)}` : record.geometryVersion };
+    return this.persist();
+  }
+
+  persist() {
+    this.rebuild();
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.edits));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  select(id) {
+    const previous = this.selected;
+    this.selected = id;
+    if (previous !== id) this.removeDetailedModel();
+    for (const key of new Set([previous, id])) {
+      for (const entity of this.entities.get(key) ?? []) {
+        if (entity.polygon) {
+          entity.polygon.material = key === id ? selectedColor : normal;
+          entity.polygon.outlineColor = key === id ? selectedOutline : outline;
+        }
+      }
+    }
+    if (id && !this.detailedModel && !this.pendingModel) this.loadDetailedModel(id);
+    this.scene.requestRender();
+  }
+
+  removeDetailedModel() {
+    this.modelRequest++;
+    this.pendingModel = false;
+    if (!this.detailedModel) return;
+    this.scene.primitives.remove(this.detailedModel);
+    this.detailedModel = null;
+    this.entities.get(this.detailedModelId)?.forEach(entity => { entity.show = true; });
+  }
+
+  async loadDetailedModel(id) {
+    const record = this.get(id);
+    if (!record.model?.uri || this.scene.mode !== C.SceneMode.SCENE3D) return;
+    const request = ++this.modelRequest;
+    this.pendingModel = true;
+    const [lon, lat] = record.coordinates;
+    const z = this.terrain.sceneHeight(lon, lat) + (record.model.verticalOffsetM ?? 0);
+    const position = C.Cartesian3.fromDegrees(lon, lat, z);
+    const modelMatrix = C.Transforms.headingPitchRollToFixedFrame(position,
+      new C.HeadingPitchRoll(C.Math.toRadians(record.model.headingDegrees ?? 0), 0, 0));
+    try {
+      const detail = await C.Model.fromGltfAsync({
+        url: new URL(record.model.uri, this.base).href, modelMatrix,
+        scale: record.model.scale ?? 1, id: this.entities.get(id)[0],
+        silhouetteColor: selectedColor, silhouetteSize: 2,
+      });
+      if (request !== this.modelRequest) {
+        detail.destroy();
+        return;
+      }
+      const showDetail = () => {
+        if (request !== this.modelRequest) return;
+        this.entities.get(id)?.forEach(entity => { entity.show = false; });
+        this.scene.requestRender();
+      };
+      if (detail.ready) showDetail();
+      else detail.readyEvent.addEventListener(showDetail);
+      detail.errorEvent.addEventListener(error => {
+        if (request !== this.modelRequest) return;
+        this.removeDetailedModel();
+        console.warn(`Detailed model for ${id} could not be rendered.`, error);
+        this.scene.requestRender();
+      });
+      this.detailedModelId = id;
+      this.detailedModel = this.scene.primitives.add(detail);
+      this.scene.requestRender();
+    } catch (error) {
+      if (request === this.modelRequest) console.warn(`Detailed model for ${id} could not be loaded.`, error);
+    } finally {
+      if (request === this.modelRequest) this.pendingModel = false;
+    }
+  }
+
+  rebuild() {
+    this.removeDetailedModel();
+    this.source.entities.suspendEvents();
+    this.labels.entities.suspendEvents();
+    this.source.entities.removeAll();
+    this.labels.entities.removeAll();
+    this.entities.clear();
+    for (const id of this.records.keys()) {
+      const record = this.get(id);
+      const [lon, lat] = record.coordinates;
+      const z = this.terrain.sceneHeight(lon, lat);
+      const roof = z + record.heightM;
+      const properties = { buildingId: id };
+      const polygons = this.polygons(id);
+      const entities = polygons.map(rings => {
+        const minimum = Math.min(z, ...rings[0].map(point => this.terrain.sceneHeight(...point)));
+        return this.source.entities.add({
+          name: record.name ?? id,
+          properties,
+          polygon: {
+            hierarchy: hierarchy(rings), height: Math.max(0.3, minimum - 0.6), extrudedHeight: Math.max(0.6, roof),
+            material: normal, outline: true, outlineColor: outline, arcType: C.ArcType.GEODESIC,
+          },
+        });
+      });
+      this.entities.set(id, entities);
+      this.labels.entities.add({
+        position: C.Cartesian3.fromDegrees(lon, lat, roof + 2),
+        properties,
+        label: { text: record.name ?? id, font: '11px Segoe UI', fillColor: C.Color.WHITE,
+          showBackground: true, backgroundColor: C.Color.fromCssColorString('#2c433bcc'),
+          pixelOffset: new C.Cartesian2(0, -6), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 3200) },
+      });
+    }
+    this.source.entities.resumeEvents();
+    this.labels.entities.resumeEvents();
+    this.select(this.selected);
+  }
+
+  export() {
+    const data = [...this.records.keys()].map(id => ({ ...this.get(id), footprint: this.footprints.get(id) }));
+    const file = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${this.terrain.config.id}-buildings.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+export function formatHeight(value, digits = 0) {
+  return value == null ? 'Unknown' : `${metersToFeet(value).toLocaleString('en-US', { maximumFractionDigits: digits })} ft`;
+}

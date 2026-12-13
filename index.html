@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Explore the existing buildings, terrain and roads of Tanana, Alaska in 3D.">
+  <title>Community Atlas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./vendor/cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="./src/style.css">
+  <script>window.CESIUM_BASE_URL = new URL('./vendor/cesium/', document.baseURI).href;</script>
+  <script defer src="./vendor/cesium/Cesium.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Community Atlas</span>
+    </div>
+    <div class="community"><span id="community-name">Tanana, Alaska</span><small>Existing conditions</small></div>
+    <button id="panel-toggle" class="header-button" aria-controls="sidebar" aria-expanded="true">Map panel</button>
+  </header>
+
+  <main id="workspace">
+    <aside id="sidebar" aria-label="Map controls and building information">
+      <div class="panel-top">
+        <span class="eyebrow">Community model</span>
+        <h1 id="panel-title">Tanana, Alaska</h1>
+        <p id="summary">Loading geographic data…</p>
+      </div>
+
+      <div class="panel-block">
+        <h2>Find a building</h2>
+        <form id="building-search" class="inline-form">
+          <input id="building-query" aria-label="Building ID or name" placeholder="Building ID or name" list="building-list" required>
+          <datalist id="building-list"></datalist>
+          <button type="submit" aria-label="Find building">Find</button>
+        </form>
+        <p id="search-status" class="hint" role="status"></p>
+      </div>
+
+      <section id="inspector" class="panel-block" hidden aria-labelledby="building-title">
+        <div class="section-head"><h2>Building information</h2><button id="clear-building" type="button" aria-label="Clear building selection">Close</button></div>
+        <h3 id="building-title"></h3>
+        <p id="building-id" class="identifier"></p>
+        <dl id="building-fields"></dl>
+        <details id="editor">
+          <summary>Edit building locally</summary>
+          <form id="edit-form">
+            <label>Name<input id="edit-name" maxlength="120"></label>
+            <label>Height (ft)<input id="edit-height" type="number" min="1" max="492" step="0.01" required></label>
+            <label>Roof type<select id="edit-roof"><option value="">Unknown</option><option value="flat">Flat</option><option value="gabled">Gabled</option><option value="hipped">Hipped</option><option value="shed">Shed</option><option value="other">Other</option></select></label>
+            <label>Notes<textarea id="edit-notes" rows="2" maxlength="600"></textarea></label>
+            <p class="hint">Edits stay in this browser. Roof edits update metadata. The procedural massing uses a flat top.</p>
+            <div class="button-row"><button type="submit">Save edit</button><button id="restore-building" type="button">Revert</button></div>
+          </form>
+        </details>
+      </section>
+
+      <section class="panel-block" aria-labelledby="layers-title">
+        <div class="section-head"><h2 id="layers-title">Layers</h2></div>
+        <div id="layers">
+          <label><i class="swatch buildings"></i>Buildings<input type="checkbox" data-layer="buildings" checked></label>
+          <label><i class="swatch terrain"></i>Terrain<input type="checkbox" data-layer="terrain" checked></label>
+          <label><i class="swatch basemap"></i>Vector basemap<input type="checkbox" data-layer="basemap" checked></label>
+          <label><i class="swatch roads"></i>Roads<input type="checkbox" data-layer="roads" checked></label>
+          <label><i class="swatch labels"></i>Building labels<input type="checkbox" data-layer="labels"></label>
+          <label><i class="swatch contours"></i>Contours <small id="contour-interval"></small><input type="checkbox" data-layer="contours"></label>
+        </div>
+      </section>
+
+      <section class="panel-block" aria-labelledby="measure-title">
+        <h2 id="measure-title">Measure</h2>
+        <div class="measure-tools" id="measurement-tools">
+          <button type="button" data-measure="distance" aria-pressed="false">Distance</button>
+          <button type="button" data-measure="separation" aria-pressed="false">Separation</button>
+          <button type="button" data-measure="area" aria-pressed="false">Area</button>
+          <button type="button" data-measure="elevation" aria-pressed="false">Elevation</button>
+          <button type="button" data-measure="height" aria-pressed="false">Height</button>
+        </div>
+        <p id="measure-status" class="hint" role="status"></p>
+        <div class="button-row" id="measure-actions" hidden><button id="finish-measure" type="button" hidden>Finish area</button><button id="clear-measure" type="button">Clear</button></div>
+        <p class="hint">Measurements depend on the source data. Use a professional survey for verified measurements.</p>
+      </section>
+
+      <div class="panel-block panel-footer">
+        <button id="export-data" type="button">Export building JSON</button>
+        <p id="edit-status" class="hint" role="status"></p>
+        <p id="terrain-source" class="hint"></p>
+      </div>
+    </aside>
+
+    <section id="map-shell" aria-label="Interactive geographic model">
+      <div id="map"></div>
+      <div id="map-heading" class="map-heading">
+        <span class="map-dot"></span><span id="map-mode">3D scene</span><span class="vertical-divider"></span><span id="map-status" role="status">Loading</span>
+      </div>
+      <nav class="map-tools" aria-label="Camera controls">
+        <button id="compass" type="button" title="Orient north" aria-label="Orient north"><span id="north-needle">▲</span><b>N</b></button>
+        <div class="map-tool-group">
+          <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+        </div>
+        <button id="home" type="button" title="Reset home view" aria-label="Reset home view">⌂</button>
+        <button id="view-toggle" type="button" title="Switch to 2D map" aria-label="Switch to 2D map">2D</button>
+      </nav>
+      <div id="map-error" hidden role="alert"></div>
+      <div class="map-bottom">
+        <div class="scale" id="scale" hidden><span id="scale-label"></span><i id="scale-bar"></i></div>
+        <div class="attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><span id="dem-credit"> · USGS 3DEP</span></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
