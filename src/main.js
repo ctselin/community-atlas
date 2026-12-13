@@ -2,6 +2,7 @@ import { Buildings, formatHeight } from './buildings.js';
 import { FEET_PER_METER } from './geography.js';
 import { Measurements } from './measurements.js';
 import { Terrain, drape } from './terrain.js';
+import { fixedCamera } from './fixed-camera.js';
 
 const C = window.Cesium;
 const $ = id => document.getElementById(id);
@@ -34,22 +35,19 @@ async function initialize() {
     animation: false, timeline: false, baseLayer: false, baseLayerPicker: false, fullscreenButton: false,
     sceneModePicker: false, homeButton: false, geocoder: false, infoBox: false, selectionIndicator: false,
     navigationHelpButton: false, skyBox: false, skyAtmosphere: false, shadows: false,
-    mapProjection: new C.WebMercatorProjection(),
-    requestRenderMode: true, maximumRenderTimeChange: Infinity, mapMode2D: C.MapMode2D.ROTATE,
+    scene3DOnly: true, requestRenderMode: true, maximumRenderTimeChange: Infinity,
     contextOptions: { webgl: { antialias: true } }, msaaSamples: 2,
   });
   viewer.resolutionScale = Math.min(1.25, Math.max(0.8, window.devicePixelRatio));
   const { scene, camera } = viewer;
-  scene.backgroundColor = C.Color.fromCssColorString('#e6e8df');
-  scene.globe.baseColor = C.Color.fromCssColorString('#e6e8df');
+  scene.backgroundColor = C.Color.fromCssColorString('#eae4da');
+  scene.globe.baseColor = scene.backgroundColor;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.showGroundAtmosphere = false;
   scene.fog.enabled = false;
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
-  scene.screenSpaceCameraController.minimumZoomDistance = 25;
-  scene.screenSpaceCameraController.maximumZoomDistance = 200_000;
   const terrain = new Terrain(scene, config, grid, map.features);
   const sources = {};
   for (const layer of ['roads', 'airport', 'buildings', 'labels', 'measurement']) {
@@ -78,8 +76,8 @@ async function initialize() {
         const positions = drape(coordinates, terrain, runway ? 1.4 : 1.0);
         source.entities.add({
           polyline: {
-            positions, arcType: C.ArcType.NONE, width: runway ? 8 : road ? 1.8 : 1.5,
-            material: C.Color.fromCssColorString(runway ? '#777969' : road ? '#8c836e' : '#929582'),
+            positions, arcType: C.ArcType.NONE, width: runway ? 6 : road ? 1.5 : 1.25,
+            material: C.Color.fromCssColorString(runway ? '#79675c' : road ? '#927b6b' : '#a39080'),
           },
         });
       }
@@ -91,8 +89,8 @@ async function initialize() {
         source.entities.add({
           position: C.Cartesian3.fromDegrees(lon, lat, terrain.sceneHeight(lon, lat) + 3),
           label: { text: runway ? `Runway ${properties.ref ?? ''}`.trim() : properties.name,
-            font: `${runway ? 11 : 12}px Segoe UI`, fillColor: C.Color.fromCssColorString('#303d33'),
-            showBackground: true, backgroundColor: C.Color.fromCssColorString('#eaece0da'),
+            font: `${runway ? 11 : 12}px Segoe UI`, fillColor: C.Color.fromCssColorString('#443a31'),
+            showBackground: true, backgroundColor: C.Color.fromCssColorString('#f3eaddda'),
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
             pixelOffset: new C.Cartesian2(0, runway ? 13 : -13),
             distanceDisplayCondition: new C.DistanceDisplayCondition(0, 14_000) },
@@ -105,7 +103,7 @@ async function initialize() {
       sources.airport.entities.add({
         position: C.Cartesian3.fromDegrees(...point, terrain.sceneHeight(...point) + 3),
         label: { text: river.properties.name, font: 'italic 19px Georgia', fillColor: C.Color.fromCssColorString('#294c55'),
-          outlineColor: C.Color.fromCssColorString('#afc5c5'), outlineWidth: 2, style: C.LabelStyle.FILL_AND_OUTLINE,
+          outlineColor: C.Color.fromCssColorString('#b5c5c8'), outlineWidth: 2, style: C.LabelStyle.FILL_AND_OUTLINE,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
           distanceDisplayCondition: new C.DistanceDisplayCondition(0, 18_000) },
       });
@@ -206,7 +204,7 @@ async function initialize() {
     sources.buildings.show = true;
     document.querySelector('[data-layer="buildings"]').checked = true;
     setInspector(found.id);
-    focusBuilding(found);
+    navigation.focus(found.coordinates);
   });
   $('edit-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -272,20 +270,19 @@ async function initialize() {
   });
 
   function pointAt(position, depth = true) {
-    const cartesian = depth && scene.mode === C.SceneMode.SCENE3D && scene.pickPositionSupported
+    const cartesian = depth && scene.pickPositionSupported
       ? scene.pickPosition(position) ?? camera.pickEllipsoid(position) : camera.pickEllipsoid(position);
     if (!cartesian) return null;
     const coordinate = C.Cartographic.fromCartesian(cartesian);
     return [C.Math.toDegrees(coordinate.longitude), C.Math.toDegrees(coordinate.latitude)];
   }
-  const pointer = new C.ScreenSpaceEventHandler(viewer.canvas);
-  pointer.setInputAction(({ position }) => {
+  const navigation = fixedCamera(viewer, terrain, config, position => {
     const picked = scene.pick(position);
     const id = picked?.id?.properties?.buildingId?.getValue();
     if (measurements.mode) measurements.pick(pointAt(position), id);
     else setInspector(id ?? null);
     scene.requestRender();
-  }, C.ScreenSpaceEventType.LEFT_CLICK);
+  });
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       if (measurements.mode) measurements.reset();
@@ -293,71 +290,12 @@ async function initialize() {
     }
   });
 
-  function viewAt(point, heading, pitch, distance) {
-    const target = C.Cartesian3.fromDegrees(...point, terrain.sceneHeight(...point));
-    camera.lookAt(target, new C.HeadingPitchRange(heading, pitch, distance));
-    camera.lookAtTransform(C.Matrix4.IDENTITY);
-    scene.requestRender();
-  }
-  function fullExtent() {
-    if (scene.mode === C.SceneMode.SCENE2D) {
-      camera.setView({ destination: C.Rectangle.fromDegrees(...config.bounds) });
-    } else if (scene.mode === C.SceneMode.SCENE3D) {
-      const aspect = viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight);
-      viewAt(config.focus, 0, C.Math.toRadians(-53), config.homeDistanceM * Math.max(1, 1.15 / aspect));
-    }
-    scene.requestRender();
-  }
-  function home() {
-    const view = config.townsiteView;
-    if (scene.mode !== C.SceneMode.SCENE3D || !view) return fullExtent();
-    viewAt(view.focus, C.Math.toRadians(view.headingDegrees), C.Math.toRadians(view.pitchDegrees), view.distanceM);
-  }
-  function focusBuilding(record) {
-    if (scene.mode === C.SceneMode.SCENE2D) {
-      const [lon, lat] = record.coordinates;
-      camera.setView({ destination: C.Rectangle.fromDegrees(lon - 0.0014, lat - 0.001, lon + 0.0014, lat + 0.001) });
-    } else {
-      viewAt(record.coordinates, camera.heading, C.Math.toRadians(-33), 180);
-    }
-  }
-  function compass() {
-    const center = new C.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2);
-    if (scene.mode === C.SceneMode.SCENE2D) {
-      camera.setView({ orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 } });
-    } else {
-      const focus = pointAt(center);
-      if (!focus) return home();
-      const target = C.Cartesian3.fromDegrees(...focus, terrain.sceneHeight(...focus));
-      viewAt(focus, 0, Math.min(camera.pitch, -0.18), C.Cartesian3.distance(camera.positionWC, target));
-    }
-    scene.requestRender();
-  }
-
-  $('home').addEventListener('click', home);
-  $('extent').addEventListener('click', fullExtent);
-  $('compass').addEventListener('click', compass);
-  for (const [id, direction] of [['zoom-in', 1], ['zoom-out', -1]]) {
-    $(id).addEventListener('click', () => {
-      const distance = scene.mode === C.SceneMode.SCENE2D ? camera.getMagnitude() : camera.positionCartographic.height;
-      direction > 0 ? camera.zoomIn(Math.max(3, distance * 0.24)) : camera.zoomOut(Math.max(3, distance * 0.30));
-      scene.requestRender();
-    });
-  }
-  const mode = $('view-toggle');
-  mode.addEventListener('click', () => {
-    const to2D = scene.mode === C.SceneMode.SCENE3D;
-    if (to2D) scene.morphTo2D(0);
-    else scene.morphTo3D(0);
-    mode.textContent = to2D ? '3D' : '2D';
-    mode.title = to2D ? 'Switch to 3D scene' : 'Switch to 2D map';
-    mode.setAttribute('aria-label', mode.title);
-    $('map-mode').textContent = to2D ? '2D map' : '3D scene';
-    buildings.rebuild();
-    home();
-  });
+  $('home').addEventListener('click', navigation.home);
+  $('extent').addEventListener('click', navigation.extent);
+  $('zoom-in').addEventListener('click', () => navigation.zoom(0.75));
+  $('zoom-out').addEventListener('click', () => navigation.zoom(1 / 0.75));
+  $('north-needle').style.transform = `rotate(${-navigation.heading}rad)`;
   function updateScale() {
-    $('north-needle').style.transform = `rotate(${-camera.heading}rad)`;
     const width = viewer.canvas.clientWidth;
     const height = viewer.canvas.clientHeight;
     const center = Math.round(width / 2);
@@ -374,7 +312,7 @@ async function initialize() {
     $('scale-bar').style.width = `${80 * tick / feet}px`;
   }
   scene.postRender.addEventListener(updateScale);
-  home();
+  navigation.home();
   $('map-shell').dataset.ready = 'true';
 }
 

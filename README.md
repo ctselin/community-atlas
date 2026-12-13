@@ -5,14 +5,14 @@
 Community Atlas is a browser-based existing-conditions model of Tanana. It covers the townsite, nearby mapped buildings, roads, Ralph M. Calhoun Memorial Airport, the Yukon River waterfront, and the surrounding terrain. The prototype uses CesiumJS and static assets on GitHub Pages.
 
 - Select a footprint or search for an exact Building ID or known name to inspect the record.
-- Drag to pan, scroll or pinch to zoom, and use a middle drag or Ctrl + left drag to tilt and orbit in 3D. Home opens the townsite view, and the full-extent button shows the airport and surrounding terrain.
+- Drag to pan and scroll or pinch to zoom with a fixed 3D viewing angle. Home opens the townsite view, and the full-extent button shows the airport and surrounding terrain.
 - Toggle layers independently in the map panel. Contours use a 10 m interval, displayed as approximately 33 ft.
 - Measure horizontal distance, shortest footprint separation, approximate plan area, DEM elevation, or modeled building height.
 - Edit height, roof metadata, name, or notes and export the building data as JSON. Edits stay in the current browser until exported. The pale blue gables are estimated procedural forms.
 
 Use the viewer for community-scale exploration. For verified dimensions, elevations, or site planning, use a professional survey and locally verified building information.
 
-[3D overview](docs/screenshots/overview.png) · [Building selection](docs/screenshots/building.png) · [2D contour map](docs/screenshots/plan.png)
+[Townsite view](docs/screenshots/overview.png) · [Building selection](docs/screenshots/building.png) · [Community extent with contours](docs/screenshots/plan.png)
 
 ## Run locally
 

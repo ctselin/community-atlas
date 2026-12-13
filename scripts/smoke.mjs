@@ -46,8 +46,31 @@ try {
   assert.match(await page.locator('#summary').innerText(), new RegExp(String(records.length)));
   assert.match(await page.locator('#map-status').innerText(), /USGS 3DEP terrain/);
   assert.equal(await page.locator('#map canvas').count(), 1);
+  assert.equal(await page.locator('#view-toggle, #compass').count(), 0);
   await screenshot('overview');
+  const mapCanvas = page.locator('#map canvas');
+  const openingFrame = await mapCanvas.screenshot();
   const townsiteScale = await page.locator('#scale-label').innerText();
+  const openingBounds = await mapCanvas.boundingBox();
+  const dragX = openingBounds.x + openingBounds.width / 2;
+  const dragY = openingBounds.y + openingBounds.height / 2;
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(dragX + 120, dragY - 60, { steps: 5 });
+  await page.mouse.up({ button: 'right' });
+  assert.deepEqual(await mapCanvas.screenshot(), openingFrame, 'Right drag must leave the fixed camera unchanged');
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down();
+  await page.mouse.move(dragX + 120, dragY - 60, { steps: 5 });
+  await page.mouse.up();
+  assert.notDeepEqual(await mapCanvas.screenshot(), openingFrame, 'Primary drag must pan the map');
+  await page.locator('#home').click();
+  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.wheel(0, -400);
+  await page.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, townsiteScale);
+  await page.locator('#home').click();
+  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
   await page.locator('#extent').click();
   await page.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, townsiteScale);
   await page.locator('#home').click();
@@ -59,9 +82,9 @@ try {
       encodedBody: entries.reduce((sum, entry) => sum + entry.encodedBodySize, 0) };
   });
   await page.locator('[data-layer="contours"]').check();
-  await page.locator('#view-toggle').click();
+  await page.locator('#extent').click();
   await screenshot('plan');
-  await page.locator('#view-toggle').click();
+  await page.locator('#home').click();
   await page.locator('[data-layer="contours"]').uncheck();
 
   await page.locator('#building-query').fill(example.id);
@@ -126,8 +149,6 @@ try {
   }
   await page.locator('[data-layer="contours"]').check();
   await page.locator('#home').click();
-  await page.locator('#view-toggle').click();
-  assert.equal(await page.locator('#map-mode').innerText(), '2D map');
 
   const origin = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
   await page.locator('[data-measure="distance"]').click();
@@ -147,10 +168,8 @@ try {
   assert.match(await page.locator('#measure-status').innerText(), /ft · NAVD 88/);
   await page.locator('#clear-measure').click();
 
-  await page.locator('#view-toggle').click();
   await page.locator('#zoom-in').click();
   await page.locator('#zoom-out').click();
-  await page.locator('#compass').click();
   await page.locator('#home').click();
   await page.locator('#panel-toggle').click();
   assert.equal(await page.locator('#sidebar').isVisible(), false);
@@ -161,6 +180,17 @@ try {
   await mobile.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
   await mobile.locator('#map-shell[data-ready="true"]').waitFor();
   assert.equal(await mobile.locator('#sidebar').isVisible(), false);
+  await mobile.locator('#scale').waitFor();
+  const mobileScale = await mobile.locator('#scale-label').innerText();
+  const touch = await mobile.context().newCDPSession(mobile);
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: 155, y: 420, id: 1 }, { x: 230, y: 420, id: 2 }],
+  });
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove', touchPoints: [{ x: 80, y: 420, id: 1 }, { x: 315, y: 420, id: 2 }],
+  });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await mobile.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, mobileScale);
   await mobile.locator('#panel-toggle').click();
   assert.equal(await mobile.locator('#sidebar').isVisible(), true);
   await mobile.close();

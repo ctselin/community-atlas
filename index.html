@@ -96,17 +96,15 @@
     <section id="map-shell" aria-label="Interactive geographic model">
       <div id="map"></div>
       <div id="map-heading" class="map-heading">
-        <span class="map-dot"></span><span id="map-mode">3D scene</span><span class="vertical-divider"></span><span id="map-status" role="status">Loading</span>
+        <span id="north-needle" title="North">▲</span><span aria-label="North">N</span><span class="vertical-divider"></span><span id="map-status" role="status">Loading</span>
       </div>
       <nav class="map-tools" aria-label="Camera controls">
-        <button id="compass" type="button" title="Orient north" aria-label="Orient north"><span id="north-needle">▲</span><b>N</b></button>
         <div class="map-tool-group">
           <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
           <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
         </div>
         <button id="home" type="button" title="Reset home view" aria-label="Reset home view">⌂</button>
         <button id="extent" type="button" title="Show full community extent" aria-label="Show full community extent">⛶</button>
-        <button id="view-toggle" type="button" title="Switch to 2D map" aria-label="Switch to 2D map">2D</button>
       </nav>
       <div id="map-error" hidden role="alert"></div>
       <div class="map-bottom">
