@@ -8,7 +8,7 @@ Metadata includes the anchor coordinates, footprint area, orientation, modeled h
 
 | Status | Meaning |
 | --- | --- |
-| Estimated | Explicit model assumption or browser-local estimate |
+| Estimated | Explicit model assumption, including the displayed gable, or browser-local estimate |
 | GIS Derived | Digitized in or computed from geographic source data |
 | Documented | Supported by a traceable document |
 | Field Verified | Checked on site and documented |

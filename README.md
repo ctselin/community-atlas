@@ -8,7 +8,7 @@ Community Atlas is a browser-based existing-conditions model of Tanana. It cover
 - Drag to pan, scroll or pinch to zoom, and use a middle drag or Ctrl + left drag to tilt and orbit in 3D. The map toolbar switches between 2D and 3D, sets north up, and resets the camera.
 - Toggle layers independently in the map panel. Contours use a 10 m interval, displayed as approximately 33 ft.
 - Measure horizontal distance, shortest footprint separation, approximate plan area, DEM elevation, or modeled building height.
-- Edit height, roof metadata, name, or notes and export the building data as JSON. Edits stay in the current browser until exported. Roof metadata edits leave the flat procedural top in place.
+- Edit height, roof metadata, name, or notes and export the building data as JSON. Edits stay in the current browser until exported. The pale blue gables are estimated procedural forms.
 
 Use the viewer for community-scale exploration. For verified dimensions, elevations, or site planning, use a professional survey and locally verified building information.
 

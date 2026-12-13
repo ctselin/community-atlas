@@ -1,13 +1,16 @@
 import { metersToFeet } from './geography.js';
+import { gablePlan, roofRise } from './gable.js';
 
 const C = window.Cesium;
 const normal = C.Color.fromCssColorString('#fbf9ed');
 const selectedColor = C.Color.fromCssColorString('#48b681');
 const outline = C.Color.fromCssColorString('#676e60');
 const selectedOutline = C.Color.fromCssColorString('#123f30');
-const hierarchy = rings => new C.PolygonHierarchy(
-  rings[0].map(point => C.Cartesian3.fromDegrees(...point)),
-  rings.slice(1).map(ring => new C.PolygonHierarchy(ring.map(point => C.Cartesian3.fromDegrees(...point)))),
+const roofColors = ['#9aaaad', '#c4d0d0'].map(color => C.Color.fromCssColorString(color));
+const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
+const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
+  rings[0].slice(0, -1).map(position),
+  rings.slice(1).map(ring => new C.PolygonHierarchy(ring.slice(0, -1).map(position))),
 );
 
 export class Buildings {
@@ -19,6 +22,9 @@ export class Buildings {
     this.scene = scene;
     this.records = new Map(records.map(building => [building.id, building]));
     this.footprints = new Map(footprints.map(feature => [feature.id, feature.geometry]));
+    this.roofs = new Map(records.map(({ id }) => [
+      id, this.polygons(id).map(rings => gablePlan(rings, window.polygonClipping.intersection)),
+    ]));
     this.entities = new Map();
     this.selected = null;
     this.modelRequest = 0;
@@ -43,6 +49,8 @@ export class Buildings {
     const edit = this.edits[id];
     if (!edit) return record;
     return { ...record, ...edit,
+      geometryVersion: edit.heightM !== record.heightM && !record.model
+        ? `${record.geometryVersion}+local-${edit.heightM.toFixed(3)}` : record.geometryVersion,
       verification: { ...record.verification,
         name: edit.name === record.name ? record.verification.name : edit.name ? 'Estimated' : null,
         height: edit.heightM === record.heightM ? record.verification.height : 'Estimated',
@@ -52,10 +60,7 @@ export class Buildings {
   }
 
   save(id, fields) {
-    const record = this.records.get(id);
-    const massingChanged = fields.heightM !== record.heightM;
-    this.edits[id] = { ...fields, localEdit: true, lastUpdated: new Date().toISOString().slice(0, 10),
-      geometryVersion: massingChanged && !record.model ? `${record.geometryVersion}+local-${fields.heightM.toFixed(3)}` : record.geometryVersion };
+    this.edits[id] = { ...fields, localEdit: true, lastUpdated: new Date().toISOString().slice(0, 10) };
     return this.persist();
   }
 
@@ -139,22 +144,48 @@ export class Buildings {
     for (const id of this.records.keys()) {
       const record = this.get(id);
       const [lon, lat] = record.coordinates;
-      const z = this.terrain.sceneHeight(lon, lat);
+      const z = this.terrain.relief ? this.terrain.sceneHeight(lon, lat) : 0.25;
       const roof = z + record.heightM;
       const properties = { buildingId: id };
       const polygons = this.polygons(id);
-      const entities = polygons.map(rings => {
+      const is3D = this.scene.mode === C.SceneMode.SCENE3D;
+      const material = color => new C.ColorMaterialProperty(new C.CallbackProperty(
+        () => this.selected === id ? selectedColor : color, false,
+      ));
+      const border = new C.CallbackProperty(() => this.selected === id ? selectedOutline : outline, false);
+      const entities = polygons.flatMap((rings, i) => {
         const minimum = Math.min(z, ...rings[0].map(point => this.terrain.sceneHeight(...point)));
-        return this.source.entities.add({
+        const plan = this.roofs.get(id)[i];
+        const rise = roofRise(plan.width, record.heightM);
+        const eave = roof - rise;
+        const parts = [this.source.entities.add({
           name: record.name ?? id,
           properties,
           polygon: {
-            hierarchy: hierarchy(rings), height: Math.max(0.3, minimum - 0.6), extrudedHeight: Math.max(0.6, roof),
-            material: new C.ColorMaterialProperty(new C.CallbackProperty(() => this.selected === id ? selectedColor : normal, false)),
-            outline: true, outlineColor: new C.CallbackProperty(() => this.selected === id ? selectedOutline : outline, false),
+            hierarchy: hierarchy(rings), height: Math.min(eave - 0.02, Math.max(0.25, minimum - 0.6)),
+            extrudedHeight: is3D ? eave : roof,
+            material: material(normal), outline: true, outlineColor: border,
             arcType: C.ArcType.GEODESIC,
           },
+        })];
+        if (!is3D) return parts;
+        const altitude = ([, , factor]) => eave + rise * factor;
+        const roofPosition = point => C.Cartesian3.fromDegrees(point[0], point[1], altitude(point));
+        for (const ring of plan.walls) {
+          parts.push(this.source.entities.add({ properties, wall: {
+            positions: ring.map(footprintPosition), maximumHeights: ring.map(altitude),
+            minimumHeights: ring.map(() => eave), material: material(normal),
+          } }));
+        }
+        plan.slopes.forEach((slope, side) => {
+          for (const roofRings of slope) {
+            parts.push(this.source.entities.add({ properties, polygon: {
+              hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
+              material: material(roofColors[side]),
+            } }));
+          }
         });
+        return parts;
       });
       this.entities.set(id, entities);
       this.labels.entities.add({

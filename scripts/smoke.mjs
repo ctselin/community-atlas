@@ -63,6 +63,7 @@ try {
   await page.locator('#building-search button').click();
   assert.equal(await page.locator('#building-id').innerText(), example.id);
   assert.match(await page.locator('#building-fields').innerText(), /Footprint[\s\S]*Ground[\s\S]*GIS Derived/);
+  assert.match(await page.locator('#building-fields').innerText(), /Model roof\s+Gabled\s+Estimated procedural form/);
   await screenshot('building');
 
   await page.locator('#clear-building').click();

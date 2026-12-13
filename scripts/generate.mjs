@@ -5,6 +5,7 @@ import osmtogeojson from 'osmtogeojson';
 import clipping from 'polygon-clipping';
 import bboxClip from '@turf/bbox-clip';
 import { fromFile } from 'geotiff';
+import { GABLE_VERSION } from '../src/gable.js';
 import { localScale, polygonArea, sampleElevation } from '../src/geography.js';
 
 const community = process.argv[2] ?? 'tanana';
@@ -124,13 +125,13 @@ for (const feature of features) {
   const heightM = taggedHeight ?? (levels >= 1 && levels <= 20 ? levels * 3.2 : 4.5);
   const groundElevationM = sampleElevation(grid, ...coordinates);
   const refinement = updates[id] ?? {};
-  const version = createHash('sha256').update(JSON.stringify([geometry, refinement.heightM ?? heightM,
+  const version = createHash('sha256').update(JSON.stringify([GABLE_VERSION, geometry, refinement.heightM ?? heightM,
     refinement.groundElevationM ?? groundElevationM, refinement.model ?? null])).digest('hex').slice(0, 12);
   footprints.push({ type: 'Feature', id, properties: { id }, geometry });
   buildings.push({
     name: tags.name ?? null, heightM,
     groundElevationM: groundElevationM === null ? null : round(groundElevationM, 1),
-    roofType: tags['roof:shape'] ?? null, renderedRoof: 'flat', model: null,
+    roofType: tags['roof:shape'] ?? null, model: null,
     source: 'OpenStreetMap contributors', sourceKey, sourceUrl: `https://www.openstreetmap.org/${sourceKey}`,
     sourceCollectionDate: tags['source:date'] ?? null, sourceLastEdited: meta.timestamp ?? null,
     lastUpdated: acquisition.osm.acquiredAt.slice(0, 10), notes: null,
@@ -140,6 +141,7 @@ for (const feature of features) {
     heightBasis: taggedHeight ? 'OSM height tag' : levels >= 1 && levels <= 20 ? '3.2 m per mapped storey' : 'Default 4.5 m massing',
     ...refinement,
     id, coordinates, footprintAreaM2, orientationDegrees: orientation(geometry, coordinates[1]), geometryVersion: version,
+    renderedRoof: 'gabled', renderedRoofVerification: 'Estimated',
   });
 }
 buildings.sort((a, b) => a.id.localeCompare(b.id, 'en'));

@@ -9,6 +9,11 @@ for (const item of ['Cesium.js', 'Assets', 'Widgets', 'ThirdParty', 'Workers']) 
   await cp(`${cesium}/${item}`, `dist/vendor/cesium/${item}`, { recursive: true });
 }
 await cp('node_modules/cesium/LICENSE.md', 'dist/vendor/cesium/LICENSE.md');
+await mkdir('dist/vendor/polygon-clipping', { recursive: true });
+for (const name of ['polygon-clipping.umd.min.js', 'polygon-clipping.umd.min.js.map']) {
+  await cp(`node_modules/polygon-clipping/dist/${name}`, `dist/vendor/polygon-clipping/${name}`);
+}
+await cp('node_modules/polygon-clipping/LICENSE.md', 'dist/vendor/polygon-clipping/LICENSE.md');
 await writeFile('dist/.nojekyll', '');
 
 async function size(directory) {

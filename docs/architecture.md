@@ -16,7 +16,7 @@ Cesium positions are based on the WGS 84 ellipsoid. The elevation grid stores NA
 
 The basemap combines OSM water polygons and airport geometry with shaded relief. Roads sample the grid at intervals of at most 10 m before drawing. OSM polygons are clipped against the model bounds. Display contours follow the rendered triangles and are masked over mapped water. Point elevations use the grid's bilinear interpolation. In 2D, the map uses Web Mercator. Measurements use geodesic or local metric coordinates independent of screen projection. The scale indicator approximates scale at the lower centre of the viewport.
 
-The viewer creates a ground-aligned envelope at each footprint and uses a flat top for procedural massing. A building's reference elevation comes from the arithmetic mean of exterior vertices. Its extrusion extends below the lowest sampled edge vertex to help ground it. The displayed height refers to the reference elevation to the modeled top. Terrain and building geometry can be refreshed independently.
+The viewer adds an estimated gable to each footprint in 3D. Its ridge follows the longest exterior edge, and both slopes are clipped to the footprint, including courtyard openings. A building's reference elevation comes from the arithmetic mean of exterior vertices. Its extrusion extends below the lowest sampled edge vertex to help ground it. The displayed height runs from the reference elevation to the modeled ridge. Terrain and building geometry can be refreshed independently.
 
 ## Start another community
 

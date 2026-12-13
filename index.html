@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./src/style.css">
   <script>window.CESIUM_BASE_URL = new URL('./vendor/cesium/', document.baseURI).href;</script>
   <script defer src="./vendor/cesium/Cesium.js"></script>
+  <script defer src="./vendor/polygon-clipping/polygon-clipping.umd.min.js"></script>
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
@@ -53,7 +54,7 @@
             <label>Height (ft)<input id="edit-height" type="number" min="1" max="492" step="0.01" required></label>
             <label>Roof type<select id="edit-roof"><option value="">Unknown</option><option value="flat">Flat</option><option value="gabled">Gabled</option><option value="hipped">Hipped</option><option value="shed">Shed</option><option value="other">Other</option></select></label>
             <label>Notes<textarea id="edit-notes" rows="2" maxlength="600"></textarea></label>
-            <p class="hint">Edits stay in this browser. Roof edits update metadata. The procedural massing uses a flat top.</p>
+            <p class="hint">Edits stay in this browser. The roof field records source information. The displayed gable is an estimate.</p>
             <div class="button-row"><button type="submit">Save edit</button><button id="restore-building" type="button">Revert</button></div>
           </form>
         </details>

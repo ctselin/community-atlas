@@ -22,9 +22,9 @@ function ringArea(ring, scale, origin) {
   return Math.abs(area * scale[0] * scale[1] / 2);
 }
 
-export function polygonArea(rings) {
+export function polygonArea(rings, referenceLatitude = rings[0][0][1]) {
   const origin = rings[0][0];
-  const scale = localScale(origin[1]);
+  const scale = localScale(referenceLatitude);
   return ringArea(rings[0], scale, origin) -
     rings.slice(1).reduce((sum, ring) => sum + ringArea(ring, scale, origin), 0);
 }

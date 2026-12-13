@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { polygonArea, sampleElevation } from '../src/geography.js';
+import { gablePlan } from '../src/gable.js';
+import clipping from 'polygon-clipping';
 
 const communities = await readdir('public/communities', { withFileTypes: true });
 assert.ok(communities.some(entry => entry.isDirectory()), 'At least one community is required');
@@ -53,6 +55,10 @@ for (const entry of communities.filter(item => item.isDirectory())) {
         assert.ok(ring.length >= 4 && ring.every(point => point.length === 2 && point.every(Number.isFinite)), item.id);
         assert.deepEqual(ring[0], ring.at(-1), item.id);
       }
+      const plan = gablePlan(rings, clipping.intersection);
+      assert.ok(plan.width > 0 && plan.slopes.every(side => side.length > 0), item.id);
+      const roofArea = plan.slopes.flat().reduce((sum, part) => sum + polygonArea(part, rings[0][0][1]), 0);
+      assert.ok(Math.abs(roofArea - polygonArea(rings)) < 0.001, item.id);
     }
     if (item.model) {
       const model = resolve(root, item.model.uri);
