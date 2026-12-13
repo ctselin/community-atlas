@@ -6,7 +6,8 @@ const normal = C.Color.fromCssColorString('#fbf9ed');
 const selectedColor = C.Color.fromCssColorString('#48b681');
 const outline = C.Color.fromCssColorString('#676e60');
 const selectedOutline = C.Color.fromCssColorString('#123f30');
-const roofColors = ['#9aaaad', '#c4d0d0'].map(color => C.Color.fromCssColorString(color));
+const roofColors = ['#6d899d', '#cddfe5'].map(color => C.Color.fromCssColorString(color));
+const selectedRoofColors = ['#25825c', '#77d5a4'].map(color => C.Color.fromCssColorString(color));
 const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
 const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
   rings[0].slice(0, -1).map(position),
@@ -149,8 +150,8 @@ export class Buildings {
       const properties = { buildingId: id };
       const polygons = this.polygons(id);
       const is3D = this.scene.mode === C.SceneMode.SCENE3D;
-      const material = color => new C.ColorMaterialProperty(new C.CallbackProperty(
-        () => this.selected === id ? selectedColor : color, false,
+      const material = (color, highlight = selectedColor) => new C.ColorMaterialProperty(new C.CallbackProperty(
+        () => this.selected === id ? highlight : color, false,
       ));
       const border = new C.CallbackProperty(() => this.selected === id ? selectedOutline : outline, false);
       const entities = polygons.flatMap((rings, i) => {
@@ -181,7 +182,7 @@ export class Buildings {
           for (const roofRings of slope) {
             parts.push(this.source.entities.add({ properties, polygon: {
               hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
-              material: material(roofColors[side]),
+              material: material(roofColors[side], selectedRoofColors[side]),
             } }));
           }
         });

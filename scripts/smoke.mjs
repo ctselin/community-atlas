@@ -47,6 +47,11 @@ try {
   assert.match(await page.locator('#map-status').innerText(), /USGS 3DEP terrain/);
   assert.equal(await page.locator('#map canvas').count(), 1);
   await screenshot('overview');
+  const townsiteScale = await page.locator('#scale-label').innerText();
+  await page.locator('#extent').click();
+  await page.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, townsiteScale);
+  await page.locator('#home').click();
+  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
 
   const timing = await page.evaluate(() => {
     const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];

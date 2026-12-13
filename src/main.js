@@ -299,20 +299,26 @@ async function initialize() {
     camera.lookAtTransform(C.Matrix4.IDENTITY);
     scene.requestRender();
   }
-  function home() {
+  function fullExtent() {
     if (scene.mode === C.SceneMode.SCENE2D) {
       camera.setView({ destination: C.Rectangle.fromDegrees(...config.bounds) });
     } else if (scene.mode === C.SceneMode.SCENE3D) {
-      viewAt(config.focus, 0, C.Math.toRadians(-53), config.homeDistanceM);
+      const aspect = viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight);
+      viewAt(config.focus, 0, C.Math.toRadians(-53), config.homeDistanceM * Math.max(1, 1.15 / aspect));
     }
     scene.requestRender();
+  }
+  function home() {
+    const view = config.townsiteView;
+    if (scene.mode !== C.SceneMode.SCENE3D || !view) return fullExtent();
+    viewAt(view.focus, C.Math.toRadians(view.headingDegrees), C.Math.toRadians(view.pitchDegrees), view.distanceM);
   }
   function focusBuilding(record) {
     if (scene.mode === C.SceneMode.SCENE2D) {
       const [lon, lat] = record.coordinates;
       camera.setView({ destination: C.Rectangle.fromDegrees(lon - 0.0014, lat - 0.001, lon + 0.0014, lat + 0.001) });
     } else {
-      viewAt(record.coordinates, camera.heading, C.Math.toRadians(-48), 180);
+      viewAt(record.coordinates, camera.heading, C.Math.toRadians(-33), 180);
     }
   }
   function compass() {
@@ -329,6 +335,7 @@ async function initialize() {
   }
 
   $('home').addEventListener('click', home);
+  $('extent').addEventListener('click', fullExtent);
   $('compass').addEventListener('click', compass);
   for (const [id, direction] of [['zoom-in', 1], ['zoom-out', -1]]) {
     $(id).addEventListener('click', () => {

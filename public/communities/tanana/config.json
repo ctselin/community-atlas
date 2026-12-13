@@ -6,7 +6,13 @@
   "discoveryBounds": [-152.24, 65.13, -151.91, 65.23],
   "boundsPaddingM": [600, 1100, 600, 550],
   "focus": [-152.084, 65.173],
-  "homeDistanceM": 5800,
+  "townsiteView": {
+    "focus": [-152.0817, 65.1715],
+    "distanceM": 470,
+    "headingDegrees": 18,
+    "pitchDegrees": -31
+  },
+  "homeDistanceM": 10200,
   "riverLabel": [-152.091, 65.1651],
   "waterRelations": [1490488],
   "terrain": {

@@ -28,4 +28,4 @@ The viewer adds an estimated gable to each footprint in 3D. Its ridge follows th
 
 ## Deploy
 
-GitHub Pages uses GitHub Actions as its source. Push to `main` or invoke the deployment workflow. The workflow installs dependencies, validates all community bundles, builds `dist/`, and uploads and deploys a Pages artifact. Cesium and community paths are resolved relative to the site. Browser verification can target the published URL and reports first-load resource transfer based on browser performance entries.
+GitHub Pages uses GitHub Actions as its source. Push to `main` or invoke the deployment workflow. The workflow installs dependencies, validates all community bundles, builds `dist/`, and uploads and deploys a Pages artifact. The HTML points to a release directory keyed by the application and data content so a refreshed page loads the matching modules and dataset together. The original asset URLs remain available for existing links. Browser verification can target the published URL and reports first-load resource transfer based on browser performance entries.

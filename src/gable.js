@@ -1,7 +1,7 @@
 import { localScale } from './geography.js';
 
-export const GABLE_VERSION = 'gable-v1';
-export const roofRise = (width, height) => Math.min(width * 0.29, height * 0.38);
+export const GABLE_VERSION = 'gable-v2';
+export const roofRise = (width, height) => Math.min(width * 0.41, height * 0.48);
 
 export function gablePlan(rings, intersect) {
   const [lon, lat] = rings[0][0];
