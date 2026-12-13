@@ -12,6 +12,8 @@ Community Atlas is a browser-based existing-conditions model of Tanana. It cover
 
 Use the viewer for community-scale exploration. For verified dimensions, elevations, or site planning, use a professional survey and locally verified building information.
 
+[3D overview](docs/screenshots/overview.png) · [Building selection](docs/screenshots/building.png) · [2D contour map](docs/screenshots/plan.png)
+
 ## Run locally
 
 Use Node.js 24 or later.

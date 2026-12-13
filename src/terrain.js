@@ -5,16 +5,37 @@ const vertexShader = `
 in vec3 position3DHigh;
 in vec3 position3DLow;
 in vec4 color;
+in float atlasElevation;
 in float batchId;
 out vec4 v_atlasColor;
+out float v_atlasElevation;
 void main() {
   v_atlasColor = color;
+  v_atlasElevation = atlasElevation;
   gl_Position = czm_modelViewProjectionRelativeToEye * czm_computePosition();
 }`;
 const fragmentShader = `
 in vec4 v_atlasColor;
+in float v_atlasElevation;
 void main() {
-  out_FragColor = v_atlasColor;
+  czm_materialInput materialInput;
+  materialInput.st = vec2(v_atlasElevation, 0.0);
+  materialInput.normalEC = vec3(0.0, 0.0, 1.0);
+  czm_material contour = czm_getMaterial(materialInput);
+  out_FragColor = vec4(mix(v_atlasColor.rgb, contour.diffuse, contour.alpha * (1.0 - v_atlasColor.a)), 1.0);
+}`;
+const contourShader = `
+czm_material czm_getMaterial(czm_materialInput materialInput) {
+  czm_material material = czm_getDefaultMaterial(materialInput);
+  float level = materialInput.st.x / intervalM;
+  float distanceToLine = abs(fract(level + 0.5) - 0.5);
+  float gradient = fwidth(level);
+  float pixel = max(gradient, 0.0001);
+  float line = 1.0 - smoothstep(pixel * 0.35, pixel * 1.05, distanceToLine);
+  float readableScale = smoothstep(0.0002, 0.002, gradient) * (1.0 - smoothstep(0.28, 0.65, pixel));
+  material.diffuse = vec3(0.31, 0.39, 0.29);
+  material.alpha = showContours * line * readableScale * 0.68;
+  return material;
 }`;
 
 export function coordinateAt(grid, row, col) {
@@ -57,6 +78,11 @@ export class Terrain {
     this.grid = grid;
     this.relief = Boolean(grid);
     this.basemap = true;
+    this.contours = false;
+    this.material = new C.Material({
+      fabric: { uniforms: { intervalM: config.terrain.contourIntervalM, showContours: 0.0 }, source: contourShader },
+      translucent: false,
+    });
     this.renderGrid = grid ?? {
       bounds: config.bounds, width: config.terrain.width, height: config.terrain.height,
       unitsPerMeter: 10, values: new Int16Array(config.terrain.width * config.terrain.height),
@@ -79,6 +105,7 @@ export class Terrain {
     const grid = this.renderGrid;
     const { width, height, values, unitsPerMeter, spacingM } = grid;
     const positions = new Float64Array(width * height * 3);
+    const elevations = Float32Array.from(values, value => value / unitsPerMeter);
     const colors = new Uint8Array(width * height * 4);
     const indices = new Uint32Array((width - 1) * (height - 1) * 6);
     const scratch = new C.Cartesian3();
@@ -90,14 +117,15 @@ export class Terrain {
         const z = this.relief ? values[i] / unitsPerMeter + this.config.terrain.sceneDatumOffsetM : 0.25;
         C.Cartesian3.fromDegrees(...coords, z, undefined, scratch);
         positions.set([scratch.x, scratch.y, scratch.z], i * 3);
-        const water = this.basemap ? this.water[i * 4 + 3] / 255 : 0;
+        const waterMaskValue = this.water[i * 4 + 3];
+        const water = this.basemap ? waterMaskValue / 255 : 0;
         const lightSlope = this.relief && col > 0 && col < width - 1 && row > 0 && row < height - 1
           ? (values[i + 1] - values[i - 1]) / (2 * unitsPerMeter * spacingM[0]) +
             (values[i + width] - values[i - width]) / (2 * unitsPerMeter * spacingM[1]) : 0;
         const tone = Math.max(-33, Math.min(23, lightSlope * 36)) - Math.max(0, values[i] / unitsPerMeter - 76) * 0.19;
         const land = this.basemap ? [207, 211, 185] : [216, 216, 207];
         const river = [151, 179, 184];
-        colors.set([...land.map((value, channel) => (value + (this.relief ? tone : 0)) * (1 - water) + river[channel] * water), 255], i * 4);
+        colors.set([...land.map((value, channel) => (value + (this.relief ? tone : 0)) * (1 - water) + river[channel] * water), waterMaskValue], i * 4);
         if (row < height - 1 && col < width - 1) {
           indices.set([i, i + width, i + 1, i + 1, i + width, i + width + 1], index);
           index += 6;
@@ -111,6 +139,7 @@ export class Terrain {
           attributes: {
             position: new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: positions }),
             color: new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype.UNSIGNED_BYTE, componentsPerAttribute: 4, normalize: true, values: colors }),
+            atlasElevation: new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype.FLOAT, componentsPerAttribute: 1, values: elevations }),
           },
           indices,
           primitiveType: C.PrimitiveType.TRIANGLES,
@@ -119,53 +148,18 @@ export class Terrain {
       }),
       appearance: new C.Appearance({
         vertexShaderSource: vertexShader, fragmentShaderSource: fragmentShader,
+        material: this.material,
         translucent: false, closed: false, renderState: { depthTest: { enabled: true } },
       }),
     }));
+    this.setContours(this.contours);
     this.scene.requestRender();
   }
 
-  contourCollection() {
-    const lines = new C.PolylineCollection();
-    if (!this.grid) return lines;
-    const { width, height, values, unitsPerMeter } = this.grid;
-    const interval = this.config.terrain.contourIntervalM * unitsPerMeter;
-    function edge(a, b, heights, points, level) {
-      const ratio = (level - heights[a]) / (heights[b] - heights[a]);
-      return points[a].map((value, i) => value + (points[b][i] - value) * ratio);
-    }
-    for (let row = 0; row < height - 1; row++) {
-      for (let col = 0; col < width - 1; col++) {
-        const i = row * width + col;
-        const heights = [values[i], values[i + 1], values[i + width], values[i + width + 1]];
-        const min = Math.min(...heights);
-        const max = Math.max(...heights);
-        const first = (Math.floor(min / interval) + 1) * interval;
-        if (first > max) continue;
-        const points = [
-          coordinateAt(this.grid, row, col), coordinateAt(this.grid, row, col + 1),
-          coordinateAt(this.grid, row + 1, col), coordinateAt(this.grid, row + 1, col + 1),
-        ];
-        for (let level = first; level <= max; level += interval) {
-          for (const triangle of [[0, 1, 2], [1, 2, 3]]) {
-            const crossings = [];
-            for (let j = 0; j < 3; j++) {
-              const a = triangle[j];
-              const b = triangle[(j + 1) % 3];
-              if ((heights[a] < level) !== (heights[b] < level)) crossings.push(edge(a, b, heights, points, level));
-            }
-            if (crossings.length !== 2 || crossings[0].every((value, j) => value === crossings[1][j])) continue;
-            const z = level / unitsPerMeter + this.config.terrain.sceneDatumOffsetM + 0.6;
-            lines.add({
-              positions: crossings.map(point => C.Cartesian3.fromDegrees(...point, z)),
-              width: 1.15,
-              material: C.Material.fromType('Color', { color: C.Color.fromCssColorString('#68765e').withAlpha(0.62) }),
-            });
-          }
-        }
-      }
-    }
-    return lines;
+  setContours(show) {
+    this.contours = show;
+    this.material.uniforms.showContours = this.relief && show ? 1.0 : 0.0;
+    this.scene.requestRender();
   }
 }
 

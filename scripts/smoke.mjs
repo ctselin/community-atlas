@@ -7,6 +7,19 @@ import { serve } from './serve.mjs';
 const records = JSON.parse(await readFile('public/communities/tanana/buildings.json'));
 const example = records.filter(item => item.footprintAreaM2 >= 100 && item.footprintAreaM2 < 200)
   .sort((a, b) => Math.abs(a.coordinates[0] + 152.08) - Math.abs(b.coordinates[0] + 152.08))[0];
+const triangle = new Float32Array([-6, 0, 0, 0, 9, 0, 6, 0, 0]);
+const testModel = {
+  asset: { version: '2.0' },
+  scene: 0,
+  scenes: [{ nodes: [0] }],
+  nodes: [{ mesh: 0 }],
+  meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
+  materials: [{ doubleSided: true, extensions: { KHR_materials_unlit: {} } }],
+  extensionsUsed: ['KHR_materials_unlit'],
+  buffers: [{ uri: `data:application/octet-stream;base64,${Buffer.from(triangle.buffer).toString('base64')}`, byteLength: triangle.byteLength }],
+  bufferViews: [{ buffer: 0, byteLength: triangle.byteLength, target: 34962 }],
+  accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [-6, 0, 0], max: [6, 9, 0] }],
+};
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -40,6 +53,12 @@ try {
     return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
       encodedBody: entries.reduce((sum, entry) => sum + entry.encodedBodySize, 0) };
   });
+  await page.locator('[data-layer="contours"]').check();
+  await page.locator('#view-toggle').click();
+  await screenshot('plan');
+  await page.locator('#view-toggle').click();
+  await page.locator('[data-layer="contours"]').uncheck();
+
   await page.locator('#building-query').fill(example.id);
   await page.locator('#building-search button').click();
   assert.equal(await page.locator('#building-id').innerText(), example.id);
@@ -53,6 +72,25 @@ try {
     if (await page.locator('#inspector').isVisible()) break;
   }
   assert.equal(await page.locator('#building-id').innerText(), example.id, 'Clicking 3D geometry must select the building');
+
+  const centerX = canvas.x + canvas.width / 2;
+  const centerY = canvas.y + canvas.height / 2;
+  await page.locator('[data-measure="height"]').click();
+  await page.mouse.click(centerX, centerY);
+  assert.match(await page.locator('#measure-status').innerText(), /ft · Estimated/);
+  await page.locator('#clear-measure').click();
+
+  await page.locator('[data-measure="separation"]').click();
+  await page.mouse.click(centerX, centerY);
+  assert.match(await page.locator('#measure-status').innerText(), /Click another building/);
+  const second = records.find(item => item.id !== example.id && item.footprintAreaM2 >= 200 && item.footprintAreaM2 < 300);
+  await page.locator('#building-query').fill(second.id);
+  await page.locator('#building-search button').click();
+  await page.mouse.click(centerX, centerY);
+  assert.match(await page.locator('#measure-status').innerText(), /Footprint separation · [\d,.]+ ft/);
+  await page.locator('#clear-measure').click();
+  await page.locator('#building-query').fill(example.id);
+  await page.locator('#building-search button').click();
 
   await page.locator('#editor summary').click();
   await page.locator('#edit-height').fill('26.5');
@@ -84,7 +122,6 @@ try {
   await page.locator('#home').click();
   await page.locator('#view-toggle').click();
   assert.equal(await page.locator('#map-mode').innerText(), '2D map');
-  await screenshot('plan');
 
   const origin = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
   await page.locator('[data-measure="distance"]').click();
@@ -121,6 +158,33 @@ try {
   await mobile.locator('#panel-toggle').click();
   assert.equal(await mobile.locator('#sidebar').isVisible(), true);
   await mobile.close();
+
+  const fixture = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+  let modelRequests = 0;
+  fixture.on('pageerror', error => errors.push(error.message));
+  fixture.on('console', message => {
+    if (message.type() === 'error' || /Detailed model.*could not/.test(message.text())) errors.push(message.text());
+  });
+  await fixture.route('**/communities/tanana/buildings.json', async route => {
+    const upstream = await route.fetch();
+    const metadata = await upstream.json();
+    metadata.find(item => item.id === example.id).model = { uri: 'models/smoke.gltf' };
+    await route.fulfill({ json: metadata });
+  });
+  await fixture.route('**/models/smoke.gltf', route => {
+    modelRequests++;
+    return route.fulfill({ json: testModel });
+  });
+  await fixture.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
+  await fixture.locator('#map-shell[data-ready="true"]').waitFor();
+  assert.equal(modelRequests, 0, 'Detailed geometry should stay unloaded in the overview');
+  const modelResponse = fixture.waitForResponse(response => response.url().endsWith('/models/smoke.gltf'));
+  await fixture.locator('#building-query').fill(example.id);
+  await fixture.locator('#building-search button').click();
+  assert.ok((await modelResponse).ok(), 'Selecting the building must load its replacement geometry');
+  await fixture.waitForTimeout(1200);
+  assert.equal(await fixture.locator('#building-id').innerText(), example.id);
+  await fixture.close();
 
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan'] }, null, 2));

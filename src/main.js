@@ -249,14 +249,6 @@ async function initialize() {
   $('clear-measure').addEventListener('click', () => measurements.reset());
   $('finish-measure').addEventListener('click', () => measurements.finish());
 
-  let contours;
-  function updateContours() {
-    const visible = terrain.relief && document.querySelector('[data-layer="contours"]').checked;
-    if (visible && !contours) {
-      contours = scene.primitives.add(terrain.contourCollection());
-    }
-    if (contours) contours.show = visible;
-  }
   $('layers').addEventListener('change', event => {
     const { dataset, checked } = event.target;
     if (dataset.layer === 'terrain') {
@@ -265,7 +257,6 @@ async function initialize() {
       basemapLines();
       buildings.rebuild();
       measurements.reset();
-      updateContours();
       terrainStatus();
     }
     if (dataset.layer === 'basemap') {
@@ -273,7 +264,7 @@ async function initialize() {
       terrain.rebuild();
       sources.airport.show = checked;
     }
-    if (dataset.layer === 'contours') updateContours();
+    if (dataset.layer === 'contours') terrain.setContours(checked);
     if (sources[dataset.layer]) sources[dataset.layer].show = checked;
     if (dataset.layer === 'buildings' && !checked) setInspector(null);
     scene.requestRender();

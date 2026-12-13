@@ -73,14 +73,6 @@ export class Buildings {
     const previous = this.selected;
     this.selected = id;
     if (previous !== id) this.removeDetailedModel();
-    for (const key of new Set([previous, id])) {
-      for (const entity of this.entities.get(key) ?? []) {
-        if (entity.polygon) {
-          entity.polygon.material = key === id ? selectedColor : normal;
-          entity.polygon.outlineColor = key === id ? selectedOutline : outline;
-        }
-      }
-    }
     if (id && !this.detailedModel && !this.pendingModel) this.loadDetailedModel(id);
     this.scene.requestRender();
   }
@@ -158,7 +150,9 @@ export class Buildings {
           properties,
           polygon: {
             hierarchy: hierarchy(rings), height: Math.max(0.3, minimum - 0.6), extrudedHeight: Math.max(0.6, roof),
-            material: normal, outline: true, outlineColor: outline, arcType: C.ArcType.GEODESIC,
+            material: new C.ColorMaterialProperty(new C.CallbackProperty(() => this.selected === id ? selectedColor : normal, false)),
+            outline: true, outlineColor: new C.CallbackProperty(() => this.selected === id ? selectedOutline : outline, false),
+            arcType: C.ArcType.GEODESIC,
           },
         });
       });
