@@ -2,12 +2,33 @@
   "id": "tanana",
   "name": "Tanana, Alaska",
   "idPrefix": "TN",
-  "bounds": [-152.195, 65.155, -151.970, 65.205],
-  "discoveryBounds": [-152.24, 65.13, -151.91, 65.23],
-  "boundsPaddingM": [600, 1100, 600, 550],
-  "focus": [-152.084, 65.173],
+  "bounds": [
+    -152.195,
+    65.155,
+    -151.97,
+    65.205
+  ],
+  "discoveryBounds": [
+    -152.24,
+    65.13,
+    -151.91,
+    65.23
+  ],
+  "boundsPaddingM": [
+    600,
+    1100,
+    600,
+    550
+  ],
+  "focus": [
+    -152.084,
+    65.173
+  ],
   "townsiteView": {
-    "focus": [-152.0817, 65.1715],
+    "focus": [
+      -152.0817,
+      65.1715
+    ],
     "distanceM": 470,
     "headingDegrees": 18,
     "pitchDegrees": -31
@@ -15,20 +36,49 @@
   "homeDistanceM": 10200,
   "runways": {
     "way/33801026": {
-      "endpoints": [[-152.1224172833, 65.1743267833], [-152.0938053667, 65.1744686667]],
+      "endpoints": [
+        [
+          -152.1224172833,
+          65.1743267833
+        ],
+        [
+          -152.0938053667,
+          65.1744686667
+        ]
+      ],
       "widthM": 30.48,
       "sourceUrl": "https://www.faa.gov/aero_docs/dtpp/2612/01227R7.PDF",
       "endpointSourceUrl": "https://www.airnav.com/airport/PATA"
     }
   },
-  "riverLabel": [-152.091, 65.1651],
-  "waterRelations": [1490488],
+  "riverLabel": [
+    -152.091,
+    65.1651
+  ],
+  "waterRelations": [
+    1490488
+  ],
   "terrain": {
     "width": 769,
     "height": 433,
-    "usgsRasterIds": [7595, 7753],
+    "usgsRasterIds": [
+      7595,
+      7753
+    ],
     "contourIntervalM": 10,
     "verticalDatum": "NAVD 88",
     "sceneDatumOffsetM": 8.384
-  }
+  },
+  "estimatedBuildings": [
+    {
+      "id": "TN-0001",
+      "center": [
+        -152.0903,
+        65.17152
+      ],
+      "bearing": 7.5,
+      "widthM": 14.4,
+      "lengthM": 41.245
+    }
+  ]
 }

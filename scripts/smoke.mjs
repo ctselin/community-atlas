@@ -194,6 +194,13 @@ try {
   assert.equal(await page.locator('#sidebar').isVisible(), false);
   await page.locator('#panel-toggle').click();
 
+  const clinic = new URL(url);
+  clinic.searchParams.set('building', 'TN-0001');
+  await page.goto(clinic.href, { waitUntil: 'networkidle' });
+  await page.locator('#map-shell[data-ready="true"]').waitFor();
+  assert.equal(await page.locator('#building-title').innerText(), 'Tanana Health Center');
+  assert.match(await page.locator('#building-fields').innerText(), /Approximate/);
+  await screenshot('clinic');
   const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
   mobile.on('pageerror', error => errors.push(error.message));
   await mobile.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });

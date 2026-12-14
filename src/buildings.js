@@ -7,6 +7,7 @@ const selectedColor = C.Color.fromCssColorString('#c35e39');
 const outline = C.Color.fromCssColorString('#66696a');
 const selectedOutline = C.Color.fromCssColorString('#722d19');
 const roofColors = ['#717579', '#d5d6d4'].map(color => C.Color.fromCssColorString(color));
+const redRoof = ['#833b36', '#c97563'].map(color => C.Color.fromCssColorString(color));
 const selectedRoofColors = ['#a83c22', '#ed9a6d'].map(color => C.Color.fromCssColorString(color));
 const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
 const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
@@ -182,7 +183,7 @@ export class Buildings {
           for (const roofRings of slope) {
             parts.push(this.source.entities.add({ properties, polygon: {
               hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
-              material: material(roofColors[side], selectedRoofColors[side]),
+              material: material(record.roofColor === 'red' ? redRoof[side] : roofColors[side], selectedRoofColors[side]),
             } }));
           }
         });

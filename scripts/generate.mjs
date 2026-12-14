@@ -110,7 +110,22 @@ const metricHeight = value => {
 
 const buildings = [];
 const footprints = [];
-for (const feature of features) {
+// Local massing estimates use WGS84 anchors and dimensions in metres.
+const estimates = (config.estimatedBuildings ?? []).map(({ id, center, bearing, widthM, lengthM }) => {
+  const [lon, lat] = center;
+  const [sx, sy] = localScale(lat);
+  const angle = bearing * Math.PI / 180;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  if (!updates[id]?.sourceUrl || updates[id]?.verification?.footprint !== 'Estimated')
+    throw new Error('Missing provenance for ' + id);
+  const ring = [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j]) => [
+    round(lon + (i * widthM * c + j * lengthM * s) / (2 * sx), 8),
+    round(lat + (j * lengthM * c - i * widthM * s) / (2 * sy), 8),
+  ]);
+  return { id: 'atlas/' + id, atlasId: id, properties: { tags: { building: 'yes' }, meta: {} },
+    geometry: { type: 'Polygon', coordinates: [ring] } };
+});
+for (const feature of [...features, ...estimates]) {
   const { tags, meta, tainted } = feature.properties;
   if (!tags.building || tags.building === 'no' || tainted || !polygon(feature.geometry)) continue;
   const coordinates = centerOf(feature.geometry);
@@ -119,7 +134,7 @@ for (const feature of features) {
   const footprintAreaM2 = round(eachPolygon(geometry).reduce((sum, rings) => sum + polygonArea(rings), 0));
   if (!(footprintAreaM2 > 0)) continue;
   const sourceKey = feature.id;
-  const id = registry[sourceKey] ?? `${config.idPrefix}-${sourceKey[0].toUpperCase()}${sourceKey.split('/')[1]}`;
+  const id = feature.atlasId ?? registry[sourceKey] ?? `${config.idPrefix}-${sourceKey[0].toUpperCase()}${sourceKey.split('/')[1]}`;
   const taggedHeight = metricHeight(tags.height);
   const levels = Number(tags['building:levels']);
   const heightM = taggedHeight ?? (levels >= 1 && levels <= 20 ? levels * 3.2 : 4.5);

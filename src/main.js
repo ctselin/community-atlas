@@ -158,6 +158,7 @@ async function initialize() {
     $('building-id').textContent = item.id;
     const fields = [
       ...(item.nameSourceUrl ? [['Name source', item.nameSource, item.verification.name, item.nameSourceUrl]] : []),
+      ...(item.verification.coordinates === 'Estimated' ? [['Location', 'Approximate', 'Estimated']] : []),
       ['Footprint', `${format(item.footprintAreaM2 * FEET_PER_METER ** 2)} sq ft`, item.verification.footprint],
       ['Orientation', item.orientationDegrees == null ? 'Unknown' : `${item.orientationDegrees}° true`, item.verification.footprint],
       ['Height', formatHeight(item.heightM, 1), [item.verification.height, item.heightBasis].filter(Boolean).join(' · ')],
@@ -205,7 +206,8 @@ async function initialize() {
     event.preventDefault();
     const query = $('building-query').value.trim().toLowerCase();
     const found = [...buildings.records.keys()].map(id => buildings.get(id)).find(item =>
-      item.id.toLowerCase() === query || item.name?.toLowerCase() === query);
+      item.id.toLowerCase() === query || item.name?.toLowerCase() === query ||
+      item.aliases?.some(alias => alias.toLowerCase() === query));
     $('search-status').textContent = found ? '' : 'No exact building ID or name matches.';
     if (!found) return;
     sources.buildings.show = true;
@@ -320,7 +322,11 @@ async function initialize() {
     $('scale-bar').style.width = `${80 * tick / feet}px`;
   }
   scene.postRender.addEventListener(updateScale);
-  navigation.home();
+  const requested = new URLSearchParams(location.search).get('building');
+  if (buildings.records.has(requested)) {
+    navigation.focus(buildings.get(requested).coordinates);
+    setInspector(requested);
+  } else navigation.home();
   $('map-shell').dataset.ready = 'true';
 }
 
