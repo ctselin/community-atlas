@@ -45,7 +45,21 @@
         <div class="section-head"><h2>Building information</h2><button id="clear-building" type="button" aria-label="Clear building selection">Close</button></div>
         <h3 id="building-title"></h3>
         <p id="building-id" class="identifier"></p>
-        <button type="button" id="entry-view" hidden>View entrance</button>
+        <div id="model-slot">
+          <div id="model-card">
+            <div id="model-stage" tabindex="0" aria-label="Rotate building with drag or arrow keys"></div>
+            <div class="model-tools">
+              <button id="model-out" aria-label="Zoom model out">−</button>
+              <button id="model-in" aria-label="Zoom model in">+</button>
+              <button id="model-reset">Reset</button>
+              <button id="model-expand">Expand ↗</button>
+            </div>
+            <p id="model-note" class="hint"></p>
+          </div>
+        </div>
+        <dialog id="model-dialog" aria-labelledby="model-title">
+          <div class="section-head"><h3 id="model-title"></h3><button id="model-close">Close</button></div>
+        </dialog>
         <dl id="quick-facts"></dl>
         <div class="record-links">
           <button id="drawings" type="button">Drawings <small>Demo ↗</small></button>

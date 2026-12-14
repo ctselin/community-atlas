@@ -31,7 +31,9 @@ export class Buildings {
     ]));
     this.entities = new Map();
     this.selected = null;
-    this.modelRequest = 0;
+    this.details = new Map();
+    this.candidates = records.filter(r => r.model?.uri);
+    scene.preRender.addEventListener(() => this.updateDetails());
     this.storageKey = `community-atlas:${terrain.config.id}:edits:1`;
     try {
       const stored = JSON.parse(localStorage.getItem(this.storageKey) ?? '{}');
@@ -80,28 +82,40 @@ export class Buildings {
   }
 
   select(id) {
-    const previous = this.selected;
     this.selected = id;
-    if (previous !== id) this.removeDetailedModel();
-    if (id && !this.detailedModel && !this.pendingModel) this.loadDetailedModel(id);
     this.scene.requestRender();
   }
 
-  removeDetailedModel() {
-    this.modelRequest++;
-    this.scene.canvas.removeAttribute("data-detail");
-    this.pendingModel = false;
-    if (!this.detailedModel) return;
-    this.scene.primitives.remove(this.detailedModel);
-    this.detailedModel = null;
-    this.entities.get(this.detailedModelId)?.forEach(entity => { entity.show = true; });
+  updateDetails() {
+    const { camera, canvas } = this.scene;
+    for (const { id } of this.candidates) {
+      const record = this.get(id);
+      const active = this.details.has(id);
+      const point = C.SceneTransforms.worldToWindowCoordinates(this.scene,
+        C.Cartesian3.fromDegrees(...record.coordinates, this.terrain.sceneHeight(...record.coordinates)));
+      const margin = active ? 0.6 : 0.4;
+      const visible = point && Math.abs(point.x / canvas.clientWidth - 0.5) < 0.5 + margin
+        && Math.abs(point.y / canvas.clientHeight - 0.5) < 0.5 + margin;
+      const wanted = visible && this.source.show && this.colors && record.model?.uri
+        && camera.frustum.width < (active ? 550 : 450);
+      if (wanted && !active) this.loadDetailedModel(record);
+      if (!wanted && active) this.removeDetailedModel(id);
+    }
   }
 
-  async loadDetailedModel(id) {
-    const record = this.get(id);
-    if (!this.colors || !record.model?.uri || this.scene.mode !== C.SceneMode.SCENE3D) return;
-    const request = ++this.modelRequest;
-    this.pendingModel = true;
+  removeDetailedModel(id) {
+    const state = this.details.get(id);
+    this.details.delete(id);
+    if (state?.model) this.scene.primitives.remove(state.model);
+    this.entities.get(id)?.forEach(entity => { entity.show = true; });
+    if (this.scene.canvas.dataset.detail === id) delete this.scene.canvas.dataset.detail;
+  }
+
+  async loadDetailedModel(record) {
+    const { id } = record;
+    const state = {};
+    this.details.set(id, state);
+    const current = () => this.details.get(id) === state;
     const [lon, lat] = record.coordinates;
     const z = this.terrain.sceneHeight(lon, lat) + (record.model.verticalOffsetM ?? 0);
     const position = C.Cartesian3.fromDegrees(lon, lat, z);
@@ -113,12 +127,12 @@ export class Buildings {
         scale: record.model.scale ?? 1, id: this.entities.get(id)[0],
         silhouetteColor: outlineColor, silhouetteSize: 0,
       });
-      if (request !== this.modelRequest) {
+      if (!current()) {
         detail.destroy();
         return;
       }
       const showDetail = () => {
-        if (request !== this.modelRequest) return;
+        if (!current()) return;
         this.entities.get(id)?.forEach(entity => { entity.show = false; });
         this.scene.canvas.dataset.detail = id;
         this.scene.requestRender();
@@ -126,23 +140,70 @@ export class Buildings {
       if (detail.ready) showDetail();
       else detail.readyEvent.addEventListener(showDetail);
       detail.errorEvent.addEventListener(error => {
-        if (request !== this.modelRequest) return;
-        this.removeDetailedModel();
+        if (!current()) return;
+        this.removeDetailedModel(id);
+        this.details.set(id, {});
         console.warn(`Detailed model for ${id} could not be rendered.`, error);
         this.scene.requestRender();
       });
-      this.detailedModelId = id;
-      this.detailedModel = this.scene.primitives.add(detail);
+      state.model = this.scene.primitives.add(detail);
       this.scene.requestRender();
     } catch (error) {
-      if (request === this.modelRequest) console.warn(`Detailed model for ${id} could not be loaded.`, error);
-    } finally {
-      if (request === this.modelRequest) this.pendingModel = false;
+      if (current()) console.warn(`Detailed model for ${id} could not be loaded.`, error);
     }
   }
 
+  massing(id, collection, flat = false) {
+    const record = this.get(id);
+    const [lon, lat] = record.coordinates;
+    const z = flat ? 0 : this.terrain.relief ? this.terrain.sceneHeight(lon, lat) : 0.25;
+    const roof = z + record.heightM;
+    const properties = { buildingId: id };
+    const polygons = this.polygons(id);
+    const is3D = this.scene.mode === C.SceneMode.SCENE3D;
+    const wall = this.colors && wallPalette[record.wallColor] ? C.Color.fromCssColorString(wallPalette[record.wallColor]) : normal;
+    const palette = this.colors && roofPalette[record.roofColor];
+    const shades = palette ? palette.map(hex => C.Color.fromCssColorString(hex)) : roofColors;
+
+    const entities = polygons.flatMap((rings, i) => {
+      const minimum = Math.min(z, ...rings[0].map(point => flat ? z : this.terrain.sceneHeight(...point)));
+      const plan = this.roofs.get(id)[i];
+      const rise = roofRise(plan.width, record.heightM);
+      const eave = roof - rise;
+      const parts = [collection.add({
+        name: record.name ?? id,
+        properties,
+        polygon: {
+          hierarchy: hierarchy(rings), height: Math.min(eave - 0.02, Math.max(0.25, minimum - 0.6)),
+          extrudedHeight: is3D ? eave : roof,
+          material: wall, outline: false,
+          arcType: C.ArcType.GEODESIC,
+        },
+      })];
+      if (!is3D) return parts;
+      const altitude = ([, , factor]) => eave + rise * factor;
+      const roofPosition = point => C.Cartesian3.fromDegrees(point[0], point[1], altitude(point));
+      for (const ring of plan.walls) {
+        parts.push(collection.add({ properties, wall: {
+          positions: ring.map(footprintPosition), maximumHeights: ring.map(altitude),
+          minimumHeights: ring.map(() => eave), material: wall,
+        } }));
+      }
+      plan.slopes.forEach((slope, side) => {
+        for (const roofRings of slope) {
+          parts.push(collection.add({ properties, polygon: {
+            hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
+            material: shades[side],
+          } }));
+        }
+      });
+      return parts;
+    });
+    return { entities, roof, properties };
+  }
+
   rebuild() {
-    this.removeDetailedModel();
+    for (const id of this.details.keys()) this.removeDetailedModel(id);
     this.source.entities.suspendEvents();
     this.labels.entities.suspendEvents();
     this.source.entities.removeAll();
@@ -151,49 +212,7 @@ export class Buildings {
     for (const id of this.records.keys()) {
       const record = this.get(id);
       const [lon, lat] = record.coordinates;
-      const z = this.terrain.relief ? this.terrain.sceneHeight(lon, lat) : 0.25;
-      const roof = z + record.heightM;
-      const properties = { buildingId: id };
-      const polygons = this.polygons(id);
-      const is3D = this.scene.mode === C.SceneMode.SCENE3D;
-      const wall = this.colors && wallPalette[record.wallColor] ? C.Color.fromCssColorString(wallPalette[record.wallColor]) : normal;
-      const palette = this.colors && roofPalette[record.roofColor];
-      const shades = palette ? palette.map(hex => C.Color.fromCssColorString(hex)) : roofColors;
-
-      const entities = polygons.flatMap((rings, i) => {
-        const minimum = Math.min(z, ...rings[0].map(point => this.terrain.sceneHeight(...point)));
-        const plan = this.roofs.get(id)[i];
-        const rise = roofRise(plan.width, record.heightM);
-        const eave = roof - rise;
-        const parts = [this.source.entities.add({
-          name: record.name ?? id,
-          properties,
-          polygon: {
-            hierarchy: hierarchy(rings), height: Math.min(eave - 0.02, Math.max(0.25, minimum - 0.6)),
-            extrudedHeight: is3D ? eave : roof,
-            material: wall, outline: false,
-            arcType: C.ArcType.GEODESIC,
-          },
-        })];
-        if (!is3D) return parts;
-        const altitude = ([, , factor]) => eave + rise * factor;
-        const roofPosition = point => C.Cartesian3.fromDegrees(point[0], point[1], altitude(point));
-        for (const ring of plan.walls) {
-          parts.push(this.source.entities.add({ properties, wall: {
-            positions: ring.map(footprintPosition), maximumHeights: ring.map(altitude),
-            minimumHeights: ring.map(() => eave), material: wall,
-          } }));
-        }
-        plan.slopes.forEach((slope, side) => {
-          for (const roofRings of slope) {
-            parts.push(this.source.entities.add({ properties, polygon: {
-              hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
-              material: shades[side],
-            } }));
-          }
-        });
-        return parts;
-      });
+      const { entities, roof, properties } = this.massing(id, this.source.entities);
       this.entities.set(id, entities);
       this.labels.entities.add({
         position: C.Cartesian3.fromDegrees(lon, lat, roof + 2),

@@ -20,6 +20,12 @@ Metadata includes the anchor coordinates, footprint area, orientation, modeled h
 1. Keep its Building ID. If changing a footprint through the publishing pipeline, reconcile upstream source keys, regenerate the geometry and metadata, and verify the display.
 2. For published metadata, add an entry keyed by Building ID in `building-refinements.json`, including the source and updated verification information for any changed fields. The release generator recalculates identity-linked geometry fields. Published footprint corrections should be made to an approved source or carried as reviewed GeoJSON changes with provenance.
 3. For a detailed model, put a public, non-sensitive `*.glb` or `*.gltf` in `models/`. Use metre-scale glTF coordinates and place the model origin at the building's anchor and ground plane. Record `model.uri` relative to the community bundle, `headingDegrees` for Cesium's local heading, optional `verticalOffsetM`, and `scale` if needed. Prefer a self-contained GLB. Keep all approved glTF sidecars under `models/` with relative paths.
-4. Test orientation, vertical offset, selection, and rendering at close range. The browser fetches a detailed model on selection and shows the procedural massing while it loads and in the community overview.
+4. Test orientation, vertical offset, selection, and rendering at close range. The map loads nearby replacements at close zoom and shows procedural massing in the overview. Verify the separate orbit preview as well.
 
 Local edits can be exported for review. An exported edit includes the same Building ID, updated metadata, and footprint geometry. Review source evidence and privacy before incorporating an edit into a published bundle.
+
+## Architect handoff
+
+Keep IFC originals, revision history and element GUID mappings in an access-controlled archive outside the web repository. No IFC upload or parsing is provided here. Confirm permission and remove private properties, interiors and embedded references before producing any public derivative. A confidential derivative also requires an authenticated service.
+
+Export a lightweight exterior GLB offline in metres, with a local origin at the building reference point. Check axes, surveyed anchor, true north, vertical offset and scale against known points. Retain the Building ID and update geometryVersion, model.uri (versioned), model.headingDegrees, model.verticalOffsetM and model.verification with the evidence available. Check footprint, height, roof and source fields independently. Regenerate and test both views. Keep the original footprint as a fallback.

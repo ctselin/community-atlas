@@ -221,9 +221,27 @@ try {
   await page.locator('#records details').nth(1).locator('summary').click();
   await screenshot('facilities');
   await page.keyboard.press('Escape');
-  await page.locator('#entry-view').click();
-  await screenshot('entrance');
-  await page.locator('#entry-view').click();
+  await page.locator('#model-stage[data-detail="TN-0001"]').waitFor();
+  await page.locator('#model-expand').click();
+  await screenshot('model');
+  const stage = page.locator('#model-stage');
+  const before = await stage.screenshot();
+  const box = await stage.boundingBox();
+  await page.mouse.move(box.x + 300, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 590, box.y + 260, {steps:6});
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  assert.ok(!before.equals(await stage.screenshot()), 'Model must rotate');
+  await page.locator('#model-reset').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#clear-building').click();
+  const fine = page.locator('#map canvas[data-detail="TN-0001"]');
+  await fine.waitFor();
+  for (let i=0; i<7; i++) await page.locator('#zoom-out').click();
+  await fine.waitFor({state:'detached'});
+  for (let i=0; i<7; i++) await page.locator('#zoom-in').click();
+  await fine.waitFor();
   await page.locator('#building-query').fill('School');
   await page.locator('#building-search button').click();
   assert.equal(await page.locator('#building-title').innerText(),'Maudrey J. Sommer School');
@@ -279,7 +297,7 @@ try {
   await fixture.close();
 
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan', 'clinic', 'drawings', 'facilities', 'entrance'] }, null, 2));
+  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan', 'clinic', 'drawings', 'facilities', 'model'] }, null, 2));
 } finally {
   if (errors.length) console.error(errors);
   await browser.close();

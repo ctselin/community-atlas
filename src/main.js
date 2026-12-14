@@ -1,3 +1,4 @@
+import { modelPreview } from './preview.js';
 import { mapFeedback } from './feedback.js';
 import { recordViewer } from './records.js';
 import { woodland } from './woodland.js';
@@ -158,15 +159,11 @@ async function initialize() {
     for (const alias of record.aliases ?? []) choiceList.append(new Option(record.name,alias));
   }
   function setInspector(id) {
-    if (entryActive && (id !== buildings.selected || !buildings.get(id).model?.entryView || !buildings.colors)) {
-      navigation.focus(buildings.get(buildings.selected).coordinates, 92);
-      resetEntry();
-    }
     buildings.select(id);
+    if (!id) preview.clear();
     $('inspector').hidden = !id;
     if (!id) return;
     const item = buildings.get(id);
-    $('entry-view').hidden = !item.model?.entryView || !buildings.colors;
     $('quick-facts').replaceChildren();
     for (const [key,value] of [
       ['Footprint', format(item.footprintAreaM2 * FEET_PER_METER ** 2) + ' sq ft' + (item.verification.footprint==='Estimated' ? ' · est.' : '')],
@@ -225,6 +222,7 @@ async function initialize() {
     roof.value = item.roofType ?? '';
     $('edit-notes').value = item.notes ?? '';
     setPanel(true);
+    preview.show(item);
   }
   $('clear-building').addEventListener('click', () => setInspector(null));
   $('building-search').addEventListener('submit', event => {
@@ -325,38 +323,23 @@ async function initialize() {
     if (measurements.mode) measurements.pick(pointAt(position), id);
     else {
       setInspector(id ?? null);
-      if (id && !entryActive) focusBuilding(buildings.get(id));
+      if (id) focusBuilding(buildings.get(id));
     }
     scene.requestRender();
   });
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('records').open) {
+    if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
       if (measurements.mode) measurements.reset();
       else setInspector(null);
     }
   });
 
-  let entryActive = false;
+  const preview = modelPreview(buildings);
   recordViewer(() => buildings.get(buildings.selected));
-  mapFeedback(scene, buildings, () => !entryActive && !measurements.mode && sources.buildings.show);
-  function resetEntry() {
-    entryActive = false;
-    $('entry-view').textContent = 'View entrance';
-  }
+  mapFeedback(scene, buildings, () => !measurements.mode && sources.buildings.show);
   function focusBuilding(item) {
-    resetEntry();
-    navigation.focus(item.coordinates, item.model?.entryView ? 92 : undefined);
+    navigation.focus(item.coordinates, item.model?.uri ? 92 : undefined);
   }
-  $('entry-view').addEventListener('click', () => {
-    const item = buildings.get(buildings.selected);
-    if (entryActive) return focusBuilding(item);
-    navigation.entrance(item);
-    entryActive = true;
-    $('entry-view').textContent = 'Back to site view';
-    if (matchMedia('(max-width: 760px)').matches) setPanel(false);
-  });
-  $('home').addEventListener('click', resetEntry);
-  $('extent').addEventListener('click', resetEntry);
   $('home').addEventListener('click', navigation.home);
   $('extent').addEventListener('click', navigation.extent);
   $('zoom-in').addEventListener('click', () => navigation.zoom(0.75));
@@ -387,9 +370,7 @@ async function initialize() {
   if (buildings.records.has(requested)) {
     setInspector(requested);
     focusBuilding(buildings.get(requested));
-    if (new URLSearchParams(location.search).get('view') === 'entry' && !$('entry-view').hidden) {
-      $('entry-view').click();
-    }
+    if (['model', 'entry'].includes(new URLSearchParams(location.search).get('view'))) preview.expand();
     const demo = new URLSearchParams(location.search).get('demo');
     if (demo === 'drawings' || demo === 'facilities') $(demo).click();
   } else navigation.home();

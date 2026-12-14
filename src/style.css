@@ -123,7 +123,17 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 650; }
 #hover-label { z-index:3; box-shadow:0 2px 8px #0002; }
 #selection span { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); }
 .roof-colors { background:linear-gradient(90deg,#994c3e 50%,#8299ac 50%); }
-#entry-view { font-size:12px; }
+#model-stage { position:relative; height:175px; background:#ece9df; touch-action:none; }
+#model-stage:focus-visible { outline:2px solid var(--accent); }
+.model-tools { display:flex; gap:4px; margin-top:6px; }
+.model-tools button { font-size:12px; min-width:30px; }
+#model-expand { margin-left:auto; }
+#model-dialog { width:min(95vw,1080px); border:0; padding:18px; background:var(--paper); color:var(--ink); }
+#model-dialog::backdrop { background:#25292499; }
+#model-dialog #model-stage { height:min(65dvh,680px); margin-top:12px; }
+#model-dialog #model-expand { display:none; }
+#model-dialog .model-tools { justify-content:center; }
+#model-dialog #model-note { text-align:center; font-size:13px; }
 #technical, #editor { margin-top:12px; }
 .record-links { display:grid; gap:6px; }
 .record-links button { display:flex; justify-content:space-between; align-items:center; padding:10px; font-size:13px; font-weight:600; }

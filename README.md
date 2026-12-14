@@ -47,6 +47,8 @@ The first command proposes bounds from mapped development. Reflect approved boun
 
 ## Try the building archive demo
 
-[Clinic entrance](https://ctselin.github.io/community-atlas/?building=TN-0001&view=entry) · [Sample drawings](https://ctselin.github.io/community-atlas/?building=TN-0001&demo=drawings) · [Sample facilities log](https://ctselin.github.io/community-atlas/?building=TN-0001&demo=facilities)
+[Rotate the clinic model](https://ctselin.github.io/community-atlas/?building=TN-0001&view=model) · [Sample drawings](https://ctselin.github.io/community-atlas/?building=TN-0001&demo=drawings) · [Sample facilities log](https://ctselin.github.io/community-atlas/?building=TN-0001&demo=facilities)
 
 Hover over a building for its name or ID. Click to open its inspector. All demo files and maintenance examples are fictional and shared across the demonstration. No confidential records are stored. Use Layers and measurements to switch off estimated colors. See the data sources for the separate roof estimation and clinic model generation steps.
+
+Select a building and drag its preview to orbit. Expand for a larger view. Use the wheel, pinch or +/− to zoom. Map orientation stays fixed. See [model handoff](docs/model_standards.md#architect-handoff) for future IFC-derived replacements.

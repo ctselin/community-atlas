@@ -134,17 +134,6 @@ export function fixedCamera(viewer, terrain, config, onTap) {
   return {
     heading,
     home() { orient(); setView(view.focus, view.distanceM); },
-    entrance(record) {
-      const preset = record.model.entryView;
-      orient(preset);
-      const [x,y] = preset.localTargetM;
-      const origin = C.Cartesian3.fromDegrees(...record.coordinates);
-      const frame = C.Transforms.headingPitchRollToFixedFrame(origin,
-        new C.HeadingPitchRoll(C.Math.toRadians(record.model.headingDegrees),0,0));
-      const point = C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(frame,
-        new C.Cartesian3(x,y,0), new C.Cartesian3()));
-      setView([C.Math.toDegrees(point.longitude), C.Math.toDegrees(point.latitude)],preset.widthM);
-    },
     extent: () => {
       orient();
       const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
