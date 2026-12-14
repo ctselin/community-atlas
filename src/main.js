@@ -3,6 +3,7 @@ import { FEET_PER_METER } from './geography.js';
 import { Measurements } from './measurements.js';
 import { Terrain, drape } from './terrain.js';
 import { fixedCamera } from './fixed-camera.js';
+import { renderRoadLegend, roadAppearance } from './roads.js';
 
 const C = window.Cesium;
 const $ = id => document.getElementById(id);
@@ -54,6 +55,8 @@ async function initialize() {
     sources[layer] = await viewer.dataSources.add(new C.CustomDataSource(layer));
   }
   const buildings = new Buildings(scene, sources.buildings, sources.labels, terrain, metadata, footprints.features, base);
+  const hasRoads = renderRoadLegend($('road-legend-items'), map.features);
+  $('road-legend').hidden = !hasRoads;
   sources.labels.show = false;
 
   function basemapLines() {
@@ -73,11 +76,14 @@ async function initialize() {
         MultiPolygon: () => geometry.coordinates.flat(),
       }[geometry.type]();
       for (const coordinates of runway && properties.widthM ? [] : lines) {
-        const positions = drape(coordinates, terrain, runway ? 1.4 : 1.0);
+        const positions = drape(coordinates, terrain, road ? 1.8 : runway ? 1.4 : 1.0);
+        const appearance = road ? roadAppearance(properties.kind) : {
+          width: runway ? 6 : 1.25,
+          material: C.Color.fromCssColorString(runway ? '#626464' : '#a4a4a0'),
+        };
         source.entities.add({
           polyline: {
-            positions, arcType: C.ArcType.NONE, width: runway ? 6 : road ? 1.5 : 1.25,
-            material: C.Color.fromCssColorString(runway ? '#626464' : road ? '#8a8b89' : '#a4a4a0'),
+            positions, arcType: C.ArcType.NONE, ...appearance,
           },
         });
       }
@@ -266,6 +272,7 @@ async function initialize() {
     }
     if (dataset.layer === 'contours') terrain.setContours(checked);
     if (sources[dataset.layer]) sources[dataset.layer].show = checked;
+    if (dataset.layer === 'roads') $('road-legend').hidden = !checked || !hasRoads;
     if (dataset.layer === 'buildings' && !checked) setInspector(null);
     scene.requestRender();
   });

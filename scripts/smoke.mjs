@@ -49,6 +49,7 @@ try {
   assert.equal(await page.locator('#view-toggle, #compass').count(), 0);
   const mapOptions = page.locator('#map-options > summary');
   assert.equal(await page.locator('#layers').isVisible(), false);
+  assert.equal(await page.locator('#road-legend-items li').count(), 4);
   await screenshot('overview');
   const mapCanvas = page.locator('#map canvas');
   const openingFrame = await mapCanvas.screenshot();
@@ -161,7 +162,9 @@ try {
     const control = page.locator(`[data-layer="${name}"]`);
     await control.uncheck();
     if (name === 'terrain') assert.equal(await page.locator('#map-status').innerText(), 'Terrain hidden');
+    if (name === 'roads') assert.equal(await page.locator('#road-legend').isVisible(), false);
     await control.check();
+    if (name === 'roads') assert.equal(await page.locator('#road-legend').isVisible(), true);
   }
   await page.locator('[data-layer="contours"]').check();
   await page.locator('#home').click();

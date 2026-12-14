@@ -49,7 +49,7 @@ input:not([type=checkbox]), textarea, select { padding: 5px 8px; background: #fd
 .buildings { background: white; }
 .terrain { background: #e5e5df; }
 .basemap { background: #3a3e42; }
-.roads { background: linear-gradient(transparent 40%, #8a8b89 40% 65%, transparent 65%); }
+.roads { background: linear-gradient(transparent 40%, #a44b32 40% 65%, transparent 65%); }
 .labels { background: #555659; }
 .contours { background: repeating-linear-gradient(170deg, #eeeee7 0 2px, #8b8c86 2px 3px); }
 .measure-tools { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -87,6 +87,12 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 650; }
 .scale { text-align: center; }
 .scale i { display: block; border: 1px solid #454643; border-top: 0; height: 5px; }
 .attribution { margin-left: auto; text-align: right; }
+.road-legend { position: absolute; left: 12px; bottom: 44px; z-index: 1; padding: 9px 11px; border: 1px solid var(--line); background: #f6f6f1ee; pointer-events: none; }
+.road-legend h2 { margin: 0 0 5px; font-size: 11px; }
+.road-legend ul { display: grid; grid-template-columns: repeat(2, auto); gap: 3px 12px; padding: 0; margin: 0; list-style: none; }
+.road-legend li { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.road-legend i { display: inline-block; width: 16px; border-top: 2px solid currentColor; }
+.road-legend .is-dashed { border-top-style: dashed; }
 #map-error { inset: 75px 15px auto; padding: 13px; background: #fff6e7; border: 1px solid #c7a36a; }
 @media (max-width: 760px) {
   body { grid-template-rows: 54px minmax(0, 1fr); }
@@ -99,4 +105,5 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 650; }
   .map-tools { right: 8px; top: 8px; }
   .map-tools button { min-width: 30px; padding-inline: 7px; }
   .map-bottom { inset: auto 7px 7px; }
+  .road-legend { left: 7px; bottom: 39px; }
 }
