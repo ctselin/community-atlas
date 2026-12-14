@@ -40,7 +40,7 @@ async function initialize() {
   });
   viewer.resolutionScale = Math.min(1.25, Math.max(0.8, window.devicePixelRatio));
   const { scene, camera } = viewer;
-  scene.backgroundColor = C.Color.fromCssColorString('#eae4da');
+  scene.backgroundColor = C.Color.fromCssColorString('#e9e9e6');
   scene.globe.baseColor = scene.backgroundColor;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.showGroundAtmosphere = false;
@@ -77,7 +77,7 @@ async function initialize() {
         source.entities.add({
           polyline: {
             positions, arcType: C.ArcType.NONE, width: runway ? 6 : road ? 1.5 : 1.25,
-            material: C.Color.fromCssColorString(runway ? '#79675c' : road ? '#927b6b' : '#a39080'),
+            material: C.Color.fromCssColorString(runway ? '#626464' : road ? '#8a8b89' : '#a4a4a0'),
           },
         });
       }
@@ -89,8 +89,8 @@ async function initialize() {
         source.entities.add({
           position: C.Cartesian3.fromDegrees(lon, lat, terrain.sceneHeight(lon, lat) + 3),
           label: { text: runway ? `Runway ${properties.ref ?? ''}`.trim() : properties.name,
-            font: `${runway ? 11 : 12}px Segoe UI`, fillColor: C.Color.fromCssColorString('#443a31'),
-            showBackground: true, backgroundColor: C.Color.fromCssColorString('#f3eaddda'),
+            font: `${runway ? 11 : 12}px Segoe UI`, fillColor: C.Color.fromCssColorString('#303236'),
+            showBackground: true, backgroundColor: C.Color.fromCssColorString('#f1f1eedd'),
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
             pixelOffset: new C.Cartesian2(0, runway ? 13 : -13),
             distanceDisplayCondition: new C.DistanceDisplayCondition(0, 14_000) },
@@ -102,8 +102,8 @@ async function initialize() {
       const point = config.riverLabel;
       sources.airport.entities.add({
         position: C.Cartesian3.fromDegrees(...point, terrain.sceneHeight(...point) + 3),
-        label: { text: river.properties.name, font: 'italic 19px Georgia', fillColor: C.Color.fromCssColorString('#294c55'),
-          outlineColor: C.Color.fromCssColorString('#b5c5c8'), outlineWidth: 2, style: C.LabelStyle.FILL_AND_OUTLINE,
+        label: { text: river.properties.name, font: 'italic 20px Georgia', fillColor: C.Color.fromCssColorString('#eeeee9'),
+          outlineColor: C.Color.fromCssColorString('#34383c'), outlineWidth: 2, style: C.LabelStyle.FILL_AND_OUTLINE,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
           distanceDisplayCondition: new C.DistanceDisplayCondition(0, 18_000) },
       });
@@ -114,7 +114,7 @@ async function initialize() {
 
   $('community-name').textContent = config.name;
   $('panel-title').textContent = config.name;
-  $('summary').textContent = `${format(metadata.length)} mapped buildings · Existing conditions`;
+  $('summary').textContent = `${format(metadata.length)} mapped buildings`;
   $('contour-interval').textContent = grid ? `(${formatHeight(config.terrain.contourIntervalM)})` : '(unavailable)';
   $('terrain-source').textContent = grid ?
     `USGS 3DEP · ${grid.verticalDatum} · ${grid.spacingM.map(value => formatHeight(value)).join(' × ')} grid. No vertical exaggeration.` :

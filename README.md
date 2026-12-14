@@ -6,7 +6,7 @@ Community Atlas is a browser-based existing-conditions model of Tanana. It cover
 
 - Select a footprint or search for an exact Building ID or known name to inspect the record.
 - Drag to pan and scroll or pinch to zoom with a fixed 3D viewing angle. Home opens the townsite view, and the full-extent button shows the airport and surrounding terrain.
-- Toggle layers independently in the map panel. Contours use a 10 m interval, displayed as approximately 33 ft.
+- Open **Layers and measurements** in the inspector to toggle map layers and access measurement tools. Contours use a 10 m interval, displayed as approximately 33 ft.
 - Measure horizontal distance, shortest footprint separation, approximate plan area, DEM elevation, or modeled building height.
 - Edit height, roof metadata, name, or notes and export the building data as JSON. Edits stay in the current browser until exported. The pale blue gables are estimated procedural forms.
 

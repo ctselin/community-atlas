@@ -47,10 +47,22 @@ try {
   assert.match(await page.locator('#map-status').innerText(), /USGS 3DEP terrain/);
   assert.equal(await page.locator('#map canvas').count(), 1);
   assert.equal(await page.locator('#view-toggle, #compass').count(), 0);
+  const mapOptions = page.locator('#map-options > summary');
+  assert.equal(await page.locator('#layers').isVisible(), false);
   await screenshot('overview');
   const mapCanvas = page.locator('#map canvas');
   const openingFrame = await mapCanvas.screenshot();
-  const townsiteScale = await page.locator('#scale-label').innerText();
+  const readScale = () => {
+    const label = document.getElementById('scale-label').textContent;
+    const width = document.getElementById('scale-bar').style.width;
+    return `${label} ${width}`;
+  };
+  const townsiteScale = await page.evaluate(readScale);
+  const waitForScale = async same => page.waitForFunction(({ scale, equal }) => {
+    const label = document.getElementById('scale-label').textContent;
+    const width = document.getElementById('scale-bar').style.width;
+    return ((`${label} ${width}` === scale) === equal);
+  }, { scale: townsiteScale, equal: same });
   const openingBounds = await mapCanvas.boundingBox();
   const dragX = openingBounds.x + openingBounds.width / 2;
   const dragY = openingBounds.y + openingBounds.height / 2;
@@ -65,27 +77,29 @@ try {
   await page.mouse.up();
   assert.notDeepEqual(await mapCanvas.screenshot(), openingFrame, 'Primary drag must pan the map');
   await page.locator('#home').click();
-  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
+  await waitForScale(true);
   await page.mouse.move(dragX, dragY);
   await page.mouse.wheel(0, -400);
-  await page.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, townsiteScale);
+  await waitForScale(false);
   await page.locator('#home').click();
-  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
+  await waitForScale(true);
   await page.locator('#extent').click();
-  await page.waitForFunction(scale => document.getElementById('scale-label').textContent !== scale, townsiteScale);
+  await waitForScale(false);
   await page.locator('#home').click();
-  await page.waitForFunction(scale => document.getElementById('scale-label').textContent === scale, townsiteScale);
+  await waitForScale(true);
 
   const timing = await page.evaluate(() => {
     const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
     return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
       encodedBody: entries.reduce((sum, entry) => sum + entry.encodedBodySize, 0) };
   });
+  await mapOptions.click();
   await page.locator('[data-layer="contours"]').check();
   await page.locator('#extent').click();
   await screenshot('plan');
   await page.locator('#home').click();
   await page.locator('[data-layer="contours"]').uncheck();
+  await mapOptions.click();
 
   await page.locator('#building-query').fill(example.id);
   await page.locator('#building-search button').click();
@@ -104,6 +118,7 @@ try {
 
   const centerX = canvas.x + canvas.width / 2;
   const centerY = canvas.y + canvas.height / 2;
+  await mapOptions.click();
   await page.locator('[data-measure="height"]').click();
   await page.mouse.click(centerX, centerY);
   assert.match(await page.locator('#measure-status').innerText(), /ft · Estimated/);
@@ -140,6 +155,7 @@ try {
   await page.locator('#editor summary').click();
   await page.locator('#restore-building').click();
   await page.locator('#clear-building').click();
+  if (!(await page.locator('#layers').isVisible())) await mapOptions.click();
 
   for (const name of ['terrain', 'basemap', 'roads', 'buildings']) {
     const control = page.locator(`[data-layer="${name}"]`);

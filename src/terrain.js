@@ -29,18 +29,22 @@ void main() {
   vec2 features = atlasSurfaceFeatures(v_atlasUv);
   float water = features.r;
   vec3 land = mix(v_atlasColor.rgb, contour.diffuse, contour.alpha * (1.0 - water));
-  out_FragColor = vec4(atlasSurface(land, water, features.g), 1.0);
+  out_FragColor = vec4(atlasSurface(land, water, features.g, v_atlasUv), 1.0);
 }`;
 const contourShader = `
 vec2 atlasSurfaceFeatures(vec2 uv) {
   return texture(surfaceMask, uv).rg;
 }
-vec3 atlasSurface(vec3 land, float water, float runway) {
+vec3 atlasSurface(vec3 land, float water, float runway, vec2 uv) {
   float fill = showWater * smoothstep(0.35, 0.65, water);
   float edge = showWater * (1.0 - smoothstep(0.08, 0.43, abs(water - 0.5)));
-  vec3 surface = mix(land, vec3(0.54, 0.64, 0.68), fill);
-  surface = mix(surface, vec3(0.43, 0.48, 0.46), edge * 0.28);
-  return mix(surface, vec3(0.55, 0.48, 0.40), showWater * runway * 0.82);
+  float hatch = (uv.x * 0.72 + uv.y) * 290.0;
+  float spacing = fwidth(hatch);
+  float mark = (1.0 - smoothstep(0.035, 0.06 + spacing, abs(fract(hatch) - 0.5))) *
+    (1.0 - smoothstep(0.18, 0.45, spacing));
+  vec3 surface = mix(land, vec3(0.225, 0.243, 0.26) + mark * 0.036, fill);
+  surface = mix(surface, vec3(0.30, 0.32, 0.34), edge * 0.34);
+  return mix(surface, vec3(0.48, 0.49, 0.49), showWater * runway * 0.78);
 }
 czm_material czm_getMaterial(czm_materialInput materialInput) {
   czm_material material = czm_getDefaultMaterial(materialInput);
@@ -50,7 +54,7 @@ czm_material czm_getMaterial(czm_materialInput materialInput) {
   float pixel = max(gradient, 0.0001);
   float line = 1.0 - smoothstep(pixel * 0.35, pixel * 1.05, distanceToLine);
   float readableScale = smoothstep(0.0002, 0.002, gradient) * (1.0 - smoothstep(0.28, 0.65, pixel));
-  material.diffuse = vec3(0.49, 0.36, 0.28);
+  material.diffuse = vec3(0.43, 0.44, 0.44);
   material.alpha = showContours * line * readableScale * 0.68;
   return material;
 }`;
@@ -147,8 +151,8 @@ export class Terrain {
         const lightSlope = this.relief && col > 0 && col < width - 1 && row > 0 && row < height - 1
           ? (values[i + 1] - values[i - 1]) / (2 * unitsPerMeter * spacingM[0]) +
             (values[i + width] - values[i - width]) / (2 * unitsPerMeter * spacingM[1]) : 0;
-        const tone = Math.max(-29, Math.min(17, lightSlope * 38)) - Math.max(0, values[i] / unitsPerMeter - 76) * 0.21;
-        const land = this.basemap ? [232, 218, 198] : [230, 224, 214];
+        const tone = Math.max(-34, Math.min(8, lightSlope * 52)) - Math.max(0, values[i] / unitsPerMeter - 76) * 0.20;
+        const land = this.basemap ? [241, 240, 235] : [239, 239, 236];
         colors.set([...land.map(value => value + (this.relief ? tone : 0)), 255], i * 4);
         if (row < height - 1 && col < width - 1) {
           indices.set([i, i + width, i + 1, i + 1, i + width, i + width + 1], index);

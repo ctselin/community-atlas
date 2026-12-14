@@ -2,7 +2,7 @@ import { FEET_PER_METER, localScale, polygonArea } from './geography.js';
 import { formatHeight } from './buildings.js';
 
 const C = window.Cesium;
-const color = C.Color.fromCssColorString('#166145');
+const color = C.Color.fromCssColorString('#a44228');
 const cross = ([a, b], [c, d]) => a * d - b * c;
 const difference = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const nearest = (p, a, b) => {

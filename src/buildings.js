@@ -2,12 +2,12 @@ import { metersToFeet } from './geography.js';
 import { gablePlan, roofRise } from './gable.js';
 
 const C = window.Cesium;
-const normal = C.Color.fromCssColorString('#fbf9ed');
-const selectedColor = C.Color.fromCssColorString('#48b681');
-const outline = C.Color.fromCssColorString('#676e60');
-const selectedOutline = C.Color.fromCssColorString('#123f30');
-const roofColors = ['#6d899d', '#cddfe5'].map(color => C.Color.fromCssColorString(color));
-const selectedRoofColors = ['#25825c', '#77d5a4'].map(color => C.Color.fromCssColorString(color));
+const normal = C.Color.fromCssColorString('#ffffff');
+const selectedColor = C.Color.fromCssColorString('#c35e39');
+const outline = C.Color.fromCssColorString('#66696a');
+const selectedOutline = C.Color.fromCssColorString('#722d19');
+const roofColors = ['#717579', '#d5d6d4'].map(color => C.Color.fromCssColorString(color));
+const selectedRoofColors = ['#a83c22', '#ed9a6d'].map(color => C.Color.fromCssColorString(color));
 const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
 const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
   rings[0].slice(0, -1).map(position),
@@ -193,7 +193,7 @@ export class Buildings {
         position: C.Cartesian3.fromDegrees(lon, lat, roof + 2),
         properties,
         label: { text: record.name ?? id, font: '11px Segoe UI', fillColor: C.Color.WHITE,
-          showBackground: true, backgroundColor: C.Color.fromCssColorString('#2c433bcc'),
+          showBackground: true, backgroundColor: C.Color.fromCssColorString('#262729dd'),
           pixelOffset: new C.Cartesian2(0, -6), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 3200) },
       });
     }

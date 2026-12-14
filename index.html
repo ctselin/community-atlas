@@ -17,17 +17,16 @@
 <body>
   <header class="masthead">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
       <span>Community Atlas</span>
     </div>
-    <div class="community"><span id="community-name">Tanana, Alaska</span><small>Existing conditions</small></div>
-    <button id="panel-toggle" class="header-button" aria-controls="sidebar" aria-expanded="true">Map panel</button>
+    <div class="community" id="community-name">Tanana, Alaska</div>
+    <button id="panel-toggle" class="header-button" aria-controls="sidebar" aria-expanded="true">Inspector</button>
   </header>
 
   <main id="workspace">
     <aside id="sidebar" aria-label="Map controls and building information">
       <div class="panel-top">
-        <span class="eyebrow">Community model</span>
+        <span class="eyebrow">Existing conditions</span>
         <h1 id="panel-title">Tanana, Alaska</h1>
         <p id="summary">Loading geographic data…</p>
       </div>
@@ -58,8 +57,11 @@
             <div class="button-row"><button type="submit">Save edit</button><button id="restore-building" type="button">Revert</button></div>
           </form>
         </details>
+        <p id="edit-status" class="hint" role="status"></p>
       </section>
 
+      <details id="map-options">
+      <summary>Layers and measurements</summary>
       <section class="panel-block" aria-labelledby="layers-title">
         <div class="section-head"><h2 id="layers-title">Layers</h2></div>
         <div id="layers">
@@ -88,9 +90,9 @@
 
       <div class="panel-block panel-footer">
         <button id="export-data" type="button">Export building JSON</button>
-        <p id="edit-status" class="hint" role="status"></p>
-        <p id="terrain-source" class="hint"></p>
       </div>
+      </details>
+      <p id="terrain-source" class="hint"></p>
     </aside>
 
     <section id="map-shell" aria-label="Interactive geographic model">
@@ -103,8 +105,8 @@
           <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
           <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
         </div>
-        <button id="home" type="button" title="Reset home view" aria-label="Reset home view">⌂</button>
-        <button id="extent" type="button" title="Show full community extent" aria-label="Show full community extent">⛶</button>
+        <button id="home" type="button" title="Reset home view" aria-label="Reset home view">Town</button>
+        <button id="extent" type="button" title="Show full community extent" aria-label="Show full community extent">Extent</button>
       </nav>
       <div id="map-error" hidden role="alert"></div>
       <div class="map-bottom">
