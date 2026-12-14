@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-import { polygonArea, sampleElevation } from '../src/geography.js';
+import { localScale, polygonArea, sampleElevation } from '../src/geography.js';
 import { gablePlan } from '../src/gable.js';
 import clipping from 'polygon-clipping';
 
@@ -22,6 +22,17 @@ for (const entry of communities.filter(item => item.isDirectory())) {
   assert.ok(config.terrain.contourIntervalM > 0);
   assert.equal(footprints.type, 'FeatureCollection');
   assert.equal(base.type, 'FeatureCollection');
+  for (const [id, runway] of Object.entries(config.runways ?? {})) {
+    const feature = base.features.find(item => item.id === id);
+    assert.equal(feature?.geometry.type, 'MultiPolygon', id);
+    assert.equal(feature.properties.widthM, runway.widthM, id);
+    assert.equal(feature.properties.sourceUrl, runway.sourceUrl, id);
+    const [start, end] = runway.endpoints;
+    const scale = localScale((start[1] + end[1]) / 2);
+    const length = Math.hypot(...start.map((value, i) => (value - end[i]) * scale[i]));
+    const area = feature.geometry.coordinates.reduce((total, rings) => total + polygonArea(rings), 0);
+    assert.ok(area <= length * runway.widthM * 1.001 && area > 0, id);
+  }
   assert.ok(buildings.length > 0);
   assert.equal(buildings.length, footprints.features.length);
   const geometryById = new Map(footprints.features.map(feature => [feature.id, feature.geometry]));

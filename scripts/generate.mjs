@@ -125,6 +125,7 @@ for (const feature of features) {
   const heightM = taggedHeight ?? (levels >= 1 && levels <= 20 ? levels * 3.2 : 4.5);
   const groundElevationM = sampleElevation(grid, ...coordinates);
   const refinement = updates[id] ?? {};
+  const { verification, ...refinedFields } = refinement;
   const version = createHash('sha256').update(JSON.stringify([GABLE_VERSION, geometry, refinement.heightM ?? heightM,
     refinement.groundElevationM ?? groundElevationM, refinement.model ?? null])).digest('hex').slice(0, 12);
   footprints.push({ type: 'Feature', id, properties: { id }, geometry });
@@ -137,9 +138,9 @@ for (const feature of features) {
     lastUpdated: acquisition.osm.acquiredAt.slice(0, 10), notes: null,
     verification: { name: tags.name ? 'GIS Derived' : null, coordinates: 'GIS Derived', footprint: 'GIS Derived',
       area: 'GIS Derived', height: taggedHeight ? 'GIS Derived' : 'Estimated',
-      ground: groundElevationM === null ? null : 'GIS Derived', roof: tags['roof:shape'] ? 'GIS Derived' : null },
+      ground: groundElevationM === null ? null : 'GIS Derived', roof: tags['roof:shape'] ? 'GIS Derived' : null, ...verification },
     heightBasis: taggedHeight ? 'OSM height tag' : levels >= 1 && levels <= 20 ? '3.2 m per mapped storey' : 'Default 4.5 m massing',
-    ...refinement,
+    ...refinedFields,
     id, coordinates, footprintAreaM2, orientationDegrees: orientation(geometry, coordinates[1]), geometryVersion: version,
     renderedRoof: 'gabled', renderedRoofVerification: 'Estimated',
   });
@@ -162,6 +163,24 @@ for (const feature of features) {
   if (tainted) continue;
   const layer = tags.highway ? 'road' : ['runway', 'taxiway', 'apron', 'aerodrome'].includes(tags.aeroway) ? 'airport' : null;
   if (!layer || !['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'].includes(geometry.type)) continue;
+  const runway = tags.aeroway === 'runway' ? config.runways?.[feature.id] : null;
+  if (runway) {
+    const [a, b] = runway.endpoints;
+    const [sx, sy] = localScale((a[1] + b[1]) / 2);
+    const dx = (b[0] - a[0]) * sx;
+    const dy = (b[1] - a[1]) * sy;
+    const factor = runway.widthM / (2 * Math.hypot(dx, dy));
+    const offset = [-dy * factor / sx, dx * factor / sy];
+    const edge = (p, side) => p.map((value, i) => value + offset[i] * side);
+    const ring = [edge(a, 1), edge(a, -1), edge(b, -1), edge(b, 1), edge(a, 1)];
+    const coordinates = clipping.intersection([ring], mask);
+    if (coordinates.length) {
+      baseFeatures.push({ type: 'Feature', id: feature.id, geometry: { type: 'MultiPolygon', coordinates },
+        properties: { layer, kind: 'runway', ref: tags.ref, widthM: runway.widthM, sourceUrl: runway.sourceUrl,
+          endpointSourceUrl: runway.endpointSourceUrl, labelPoint: a.map((value, i) => (value + b[i]) / 2) } });
+    }
+    continue;
+  }
   let clipped;
   if (polygon(geometry)) {
     const coordinates = clipping.intersection(eachPolygon(geometry), mask);

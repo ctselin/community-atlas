@@ -26,19 +26,21 @@ void main() {
   materialInput.st = vec2(v_atlasElevation, 0.0);
   materialInput.normalEC = vec3(0.0, 0.0, 1.0);
   czm_material contour = czm_getMaterial(materialInput);
-  float water = atlasWater(v_atlasUv);
+  vec2 features = atlasSurfaceFeatures(v_atlasUv);
+  float water = features.r;
   vec3 land = mix(v_atlasColor.rgb, contour.diffuse, contour.alpha * (1.0 - water));
-  out_FragColor = vec4(atlasShore(land, water), 1.0);
+  out_FragColor = vec4(atlasSurface(land, water, features.g), 1.0);
 }`;
 const contourShader = `
-float atlasWater(vec2 uv) {
-  return texture(waterMask, uv).a;
+vec2 atlasSurfaceFeatures(vec2 uv) {
+  return texture(surfaceMask, uv).rg;
 }
-vec3 atlasShore(vec3 land, float water) {
+vec3 atlasSurface(vec3 land, float water, float runway) {
   float fill = showWater * smoothstep(0.35, 0.65, water);
   float edge = showWater * (1.0 - smoothstep(0.08, 0.43, abs(water - 0.5)));
   vec3 surface = mix(land, vec3(0.54, 0.64, 0.68), fill);
-  return mix(surface, vec3(0.43, 0.48, 0.46), edge * 0.28);
+  surface = mix(surface, vec3(0.43, 0.48, 0.46), edge * 0.28);
+  return mix(surface, vec3(0.55, 0.48, 0.40), showWater * runway * 0.82);
 }
 czm_material czm_getMaterial(czm_materialInput materialInput) {
   czm_material material = czm_getDefaultMaterial(materialInput);
@@ -61,14 +63,19 @@ export function coordinateAt(grid, row, col) {
   ];
 }
 
-function waterMask(grid, features) {
+function surfaceMask(grid, features) {
   const canvas = document.createElement('canvas');
   const scale = 2048 / Math.max(grid.width, grid.height);
   canvas.width = Math.round(grid.width * scale);
   canvas.height = Math.round(grid.height * scale);
   const context = canvas.getContext('2d');
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, canvas.width, canvas.height);
   const [west, south, east, north] = grid.bounds;
-  for (const feature of features.filter(item => item.properties.layer === 'water')) {
+  for (const feature of features) {
+    const { layer, kind, widthM } = feature.properties;
+    if (layer !== 'water' && !(kind === 'runway' && widthM)) continue;
+    context.fillStyle = layer === 'water' ? '#f00' : '#0f0';
     const { coordinates, type } = feature.geometry;
     for (const rings of type === 'Polygon' ? [coordinates] : coordinates) {
       context.beginPath();
@@ -102,7 +109,7 @@ export class Terrain {
     this.material = new C.Material({
       fabric: { uniforms: {
         intervalM: config.terrain.contourIntervalM, showContours: 0.0,
-        waterMask: waterMask(this.renderGrid, basemap), showWater: 1.0,
+        surfaceMask: surfaceMask(this.renderGrid, basemap), showWater: 1.0,
       }, source: contourShader },
       translucent: false,
     });

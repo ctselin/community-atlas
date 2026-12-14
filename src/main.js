@@ -72,7 +72,7 @@ async function initialize() {
         Polygon: () => geometry.coordinates,
         MultiPolygon: () => geometry.coordinates.flat(),
       }[geometry.type]();
-      for (const coordinates of lines) {
+      for (const coordinates of runway && properties.widthM ? [] : lines) {
         const positions = drape(coordinates, terrain, runway ? 1.4 : 1.0);
         source.entities.add({
           polyline: {
@@ -85,7 +85,7 @@ async function initialize() {
         const line = lines[0];
         const first = line[0];
         const middle = line[Math.floor(line.length / 2)];
-        const [lon, lat] = first.map((value, i) => (value + middle[i]) / 2);
+        const [lon, lat] = properties.labelPoint ?? first.map((value, i) => (value + middle[i]) / 2);
         source.entities.add({
           position: C.Cartesian3.fromDegrees(lon, lat, terrain.sceneHeight(lon, lat) + 3),
           label: { text: runway ? `Runway ${properties.ref ?? ''}`.trim() : properties.name,
@@ -151,6 +151,7 @@ async function initialize() {
     $('building-title').textContent = item.name ?? 'Unnamed building';
     $('building-id').textContent = item.id;
     const fields = [
+      ...(item.nameSourceUrl ? [['Name source', item.nameSource, item.verification.name, item.nameSourceUrl]] : []),
       ['Footprint', `${format(item.footprintAreaM2 * FEET_PER_METER ** 2)} sq ft`, item.verification.footprint],
       ['Orientation', item.orientationDegrees == null ? 'Unknown' : `${item.orientationDegrees}° true`, item.verification.footprint],
       ['Height', formatHeight(item.heightM, 1), [item.verification.height, item.heightBasis].filter(Boolean).join(' · ')],
