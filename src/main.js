@@ -38,12 +38,13 @@ async function initialize() {
     sceneModePicker: false, homeButton: false, geocoder: false, infoBox: false, selectionIndicator: false,
     navigationHelpButton: false, skyBox: false, skyAtmosphere: false, shadows: false,
     scene3DOnly: true, requestRenderMode: true, maximumRenderTimeChange: Infinity,
-    contextOptions: { webgl: { antialias: true } }, msaaSamples: 2,
+    contextOptions: { webgl: { antialias: false } }, msaaSamples: 1, orderIndependentTranslucency: false,
   });
   viewer.resolutionScale = Math.min(1.25, Math.max(0.8, window.devicePixelRatio));
   const { scene, camera } = viewer;
   scene.backgroundColor = C.Color.fromCssColorString('#eee2cf');
-  scene.globe.baseColor = scene.backgroundColor;
+  // The local DEM covers the atlas. Avoid rendering a second globe below it.
+  scene.globe.show = false;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.showGroundAtmosphere = false;
   scene.fog.enabled = false;
@@ -315,7 +316,11 @@ async function initialize() {
   $('zoom-in').addEventListener('click', () => navigation.zoom(0.75));
   $('zoom-out').addEventListener('click', () => navigation.zoom(1 / 0.75));
   $('north-needle').style.transform = `rotate(${-navigation.heading}rad)`;
+  let previousScale;
   function updateScale() {
+    const scale = camera.frustum.width / viewer.canvas.clientWidth;
+    if (scale === previousScale) return;
+    previousScale = scale;
     const width = viewer.canvas.clientWidth;
     const height = viewer.canvas.clientHeight;
     const center = Math.round(width / 2);

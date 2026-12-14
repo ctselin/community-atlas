@@ -67,13 +67,19 @@ export function woodland(scene, terrain, features, footprints, bits) {
     const point = [origin[0]+(i%width+random())*step, origin[1]-(Math.floor(i/width)+random())*step];
     const [x,y] = terrain.project(point).map(Math.floor);
     if (x<10 || x>=3062 || y<10 || y>=1526 || blocked[4*(y*3072+x)+3]) continue;
-    trees.push({point, height: 5+random()*7, variant: Math.floor(random()*3)});
+    trees.push({point, tile: Math.floor(x/384) + 8*Math.floor(y/384), height: 5+random()*7, variant: Math.floor(random()*3)});
   }
-  const batch = scene.primitives.add(new C.BillboardCollection({scene, blendOption: C.BlendOption.TRANSLUCENT}));
+  // Separate bounds allow Cesium to reject distant stands before drawing sprites.
+  const forest = scene.primitives.add(new C.PrimitiveCollection());
+  const batches = new Map();
   const images = [0,1,2].map(spruce);
   const rebuild = () => {
-    batch.removeAll();
-    for (const {point, height, variant} of trees) {
+    for (const batch of batches.values()) batch.removeAll();
+    for (const {point, tile, height, variant} of trees) {
+      if (!batches.has(tile)) {
+        batches.set(tile, forest.add(new C.BillboardCollection({ scene, blendOption: C.BlendOption.TRANSLUCENT })));
+      }
+      const batch = batches.get(tile);
       batch.add({position: C.Cartesian3.fromDegrees(...point,terrain.sceneHeight(...point)-0.2),
         imageId: 'tree-' + variant, image: images[variant], width: height*0.62, height: height*0.85, sizeInMeters: true,
         verticalOrigin: C.VerticalOrigin.BOTTOM });
@@ -82,7 +88,7 @@ export function woodland(scene, terrain, features, footprints, bits) {
   rebuild();
   terrain.updateShadows();
   return { rebuild, toggle(value) {
-    batch.show = value;
+    forest.show = value;
     terrain.material.uniforms.showTrees = Number(value);
   } };
 }

@@ -181,36 +181,53 @@ export class Terrain {
 
   rebuild() {
     if (this.mesh) this.scene.primitives.remove(this.mesh);
+    this.mesh = this.scene.primitives.add(new C.PrimitiveCollection());
+    const grid = this.renderGrid;
+    // Each patch gets its own bounding sphere. Shared edge samples keep the
+    // original DEM triangles continuous and permit offscreen GPU culling.
+    for (let y = 0; y < grid.height - 1; y += 72) {
+      for (let x = 0; x < grid.width - 1; x += 96) {
+        this.addPatch(x, y, Math.min(97, grid.width - x), Math.min(73, grid.height - y));
+      }
+    }
+    this.material.uniforms.showWater = this.basemap ? 1.0 : 0.0;
+    this.setContours(this.contours);
+    this.scene.requestRender();
+  }
+
+  addPatch(x, y, cols, rows) {
     const grid = this.renderGrid;
     const { width, height, values, unitsPerMeter, spacingM } = grid;
-    const positions = new Float64Array(width * height * 3);
-    const elevations = Float32Array.from(values, value => value / unitsPerMeter);
-    const colors = new Uint8Array(width * height * 4);
-    const uv = new Float32Array(width * height * 2);
-    const indices = new Uint32Array((width - 1) * (height - 1) * 6);
+    const count = rows * cols;
+    const positions = new Float64Array(count * 3);
+    const elevations = new Float32Array(count);
+    const colors = new Uint8Array(count * 4);
+    const uv = new Float32Array(count * 2);
+    const indices = new Uint16Array((cols - 1) * (rows - 1) * 6);
     const scratch = new C.Cartesian3();
     let index = 0;
-    for (let row = 0; row < height; row++) {
-      for (let col = 0; col < width; col++) {
-        const i = row * width + col;
-        const coords = coordinateAt(grid, row, col);
-        const z = this.relief ? values[i] / unitsPerMeter + this.config.terrain.sceneDatumOffsetM : 0.25;
-        C.Cartesian3.fromDegrees(...coords, z, undefined, scratch);
+    for (let row = y; row < y + rows; row++) {
+      for (let col = x; col < x + cols; col++) {
+        const i = (row - y) * cols + col - x;
+        const sample = row * width + col;
+        elevations[i] = values[sample] / unitsPerMeter;
+        const z = this.relief ? values[sample] / unitsPerMeter + this.config.terrain.sceneDatumOffsetM : 0.25;
+        C.Cartesian3.fromDegrees(...coordinateAt(grid, row, col), z, undefined, scratch);
         positions.set([scratch.x, scratch.y, scratch.z], i * 3);
         uv.set([(col + 0.5) / width, 1 - (row + 0.5) / height], i * 2);
         const lightSlope = this.relief && col > 0 && col < width - 1 && row > 0 && row < height - 1
-          ? (values[i + 1] - values[i - 1]) / (2 * unitsPerMeter * spacingM[0]) +
-            (values[i + width] - values[i - width]) / (2 * unitsPerMeter * spacingM[1]) : 0;
-        const tone = Math.max(-34, Math.min(8, lightSlope * 52)) - Math.max(0, values[i] / unitsPerMeter - 76) * 0.20;
+          ? (values[sample + 1] - values[sample - 1]) / (2 * unitsPerMeter * spacingM[0]) +
+            (values[sample + width] - values[sample - width]) / (2 * unitsPerMeter * spacingM[1]) : 0;
+        const tone = Math.max(-34, Math.min(8, lightSlope * 52)) - Math.max(0, values[sample] / unitsPerMeter - 76) * 0.20;
         const land = this.basemap ? [239, 222, 199] : [239, 239, 236];
         colors.set([...land.map(value => value + (this.relief ? tone : 0)), 255], i * 4);
-        if (row < height - 1 && col < width - 1) {
-          indices.set([i, i + width, i + 1, i + 1, i + width, i + width + 1], index);
+        if (row < y + rows - 1 && col < x + cols - 1) {
+          indices.set([i, i + cols, i + 1, i + 1, i + cols, i + cols + 1], index);
           index += 6;
         }
       }
     }
-    this.mesh = this.scene.primitives.add(new C.Primitive({
+    this.mesh.add(new C.Primitive({
       allowPicking: false, asynchronous: false,
       geometryInstances: new C.GeometryInstance({
         geometry: new C.Geometry({
@@ -231,9 +248,6 @@ export class Terrain {
         translucent: false, closed: false, renderState: { depthTest: { enabled: true } },
       }),
     }));
-    this.material.uniforms.showWater = this.basemap ? 1.0 : 0.0;
-    this.setContours(this.contours);
-    this.scene.requestRender();
   }
 
   setContours(show) {

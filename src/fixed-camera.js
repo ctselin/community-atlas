@@ -49,6 +49,30 @@ export function fixedCamera(viewer, terrain, config, onTap) {
     if (start) align(start, ground(to));
   }
 
+  // Only reduce fill rate on slower continuous gestures. Picking and stills
+  // always use the original canvas resolution.
+  const nativeScale = viewer.resolutionScale;
+  let previousMove = 0;
+  let slowFrames = 0;
+  let wheelTimer;
+  function moving() {
+    const now = performance.now();
+    const elapsed = now - previousMove;
+    previousMove = now;
+    if (elapsed > 28 && elapsed < 650) slowFrames++;
+    if (slowFrames >= 2 && viewer.resolutionScale === nativeScale) {
+      viewer.resolutionScale = Math.min(nativeScale, 0.68);
+    }
+  }
+  function settle() {
+    clearTimeout(wheelTimer);
+    slowFrames = previousMove = 0;
+    if (viewer.resolutionScale !== nativeScale) {
+      viewer.resolutionScale = nativeScale;
+      scene.requestRender();
+    }
+  }
+
   function point(event) {
     const { left, top } = canvas.getBoundingClientRect();
     return new C.Cartesian2(event.clientX - left, event.clientY - top);
@@ -67,6 +91,7 @@ export function fixedCamera(viewer, terrain, config, onTap) {
     const position = point(event);
     if (tap && distanceBetween(tap, position) < 5) return;
     tap = null;
+    moving();
     canvas.classList.add('is-panning');
     if (pointers.size === 2) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
@@ -80,6 +105,7 @@ export function fixedCamera(viewer, terrain, config, onTap) {
   });
   function finish(event) {
     if (!pointers.delete(event.pointerId)) return;
+    if (!pointers.size) settle();
     const position = point(event);
     if (event.type === 'pointerup' && tap && distanceBetween(tap, position) < 5) onTap(position);
     tap = null;
@@ -90,6 +116,9 @@ export function fixedCamera(viewer, terrain, config, onTap) {
   canvas.addEventListener('lostpointercapture', finish);
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
+    moving();
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(settle, 220);
     const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? canvas.clientHeight : 1;
     zoom(Math.exp(between(event.deltaY * unit * 0.0015, -0.65, 0.65)), point(event));
   }, { passive: false });

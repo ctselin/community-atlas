@@ -35,3 +35,9 @@ GitHub Pages uses GitHub Actions as its source. Push to `main` or invoke the dep
 The townsite uses an orthographic camera with a 46° downward angle. The configured distanceM controls horizontal span in metres. Click to center a building, scroll or pinch to zoom and drag to pan. Camera rotation stays disabled. Road widths are symbolic by class, scaled with zoom and clamped for legibility. They are unsuitable for right-of-way measurements.
 
 The model uses shader grain, three shared procedural tree images and a town-centred shadow mask with separate building and tree channels. Shadows approximate studio lighting, independent of local time and sun angle. Buildings outside the mask still use their original geometry. The shadow mask and tree symbols are display aids and do not change the DEM or exported building data. The new clinic retains its documented red roof accent. The generated concept artwork is not shipped.
+
+## Pan performance
+
+The DEM is rendered in patches of at most 96 × 72 cells, with shared edge samples and unchanged triangulation. Tree batches use 384 m cells. Cesium can reject offscreen groups. The local DEM replaces globe rendering. Single-sample drawing reduces edge smoothing and fill cost. Slower streams of pointer or wheel events temporarily use a 0.68 render scale. The prior scale returns on release or after 220 ms of wheel inactivity.
+
+After building, run `node scripts/benchmark.mjs` with the same CHROMIUM_PATH as the smoke test. This runs a synthetic out-and-back drag on the townsite at 1440 × 900 in headless Chromium with SwiftShader. Results are mean animation frame intervals for the final 20 steps. The two full-scene passes bracket tests with one layer hidden at a time. These timings compare builds under software rendering and do not predict GPU frame rates.
