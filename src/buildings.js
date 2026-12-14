@@ -2,13 +2,11 @@ import { metersToFeet } from './geography.js';
 import { gablePlan, roofRise } from './gable.js';
 
 const C = window.Cesium;
-const normal = C.Color.fromCssColorString('#ffffff');
+const normal = C.Color.fromCssColorString('#f1e4cf');
 const selectedColor = C.Color.fromCssColorString('#c35e39');
-const outline = C.Color.fromCssColorString('#66696a');
-const selectedOutline = C.Color.fromCssColorString('#722d19');
-const roofColors = ['#717579', '#d5d6d4'].map(color => C.Color.fromCssColorString(color));
+const roofColors = ['#d3c7b9', '#fffaf6'].map(color => C.Color.fromCssColorString(color));
 const redRoof = ['#833b36', '#c97563'].map(color => C.Color.fromCssColorString(color));
-const selectedRoofColors = ['#a83c22', '#ed9a6d'].map(color => C.Color.fromCssColorString(color));
+const selectedRoofColors = ['#bc5b34', '#ee9863'].map(color => C.Color.fromCssColorString(color));
 const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
 const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
   rings[0].slice(0, -1).map(position),
@@ -154,7 +152,7 @@ export class Buildings {
       const material = (color, highlight = selectedColor) => new C.ColorMaterialProperty(new C.CallbackProperty(
         () => this.selected === id ? highlight : color, false,
       ));
-      const border = new C.CallbackProperty(() => this.selected === id ? selectedOutline : outline, false);
+
       const entities = polygons.flatMap((rings, i) => {
         const minimum = Math.min(z, ...rings[0].map(point => this.terrain.sceneHeight(...point)));
         const plan = this.roofs.get(id)[i];
@@ -166,7 +164,7 @@ export class Buildings {
           polygon: {
             hierarchy: hierarchy(rings), height: Math.min(eave - 0.02, Math.max(0.25, minimum - 0.6)),
             extrudedHeight: is3D ? eave : roof,
-            material: material(normal), outline: true, outlineColor: border,
+            material: material(normal), outline: false,
             arcType: C.ArcType.GEODESIC,
           },
         })];
@@ -200,6 +198,7 @@ export class Buildings {
     }
     this.source.entities.resumeEvents();
     this.labels.entities.resumeEvents();
+    this.terrain.updateShadows(this);
     this.select(this.selected);
   }
 

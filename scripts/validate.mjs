@@ -17,6 +17,12 @@ for (const entry of communities.filter(item => item.isDirectory())) {
   ]);
   const [west, south, east, north] = config.bounds;
   const inside = ([lon, lat]) => lon >= west && lon <= east && lat >= south && lat <= north;
+  if (config.treeCover) {
+    const { width, height } = config.treeCover;
+    const mask = await readFile(resolve(root, 'tree-cover.bin'));
+    assert.equal(mask.length, Math.ceil(width * height / 8));
+    assert.ok(mask.some(v => v !== 0));
+  }
   assert.ok(inside(config.focus));
   assert.equal(config.id, entry.name);
   assert.ok(config.terrain.contourIntervalM > 0);

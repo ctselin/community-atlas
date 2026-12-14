@@ -36,14 +36,15 @@ vec2 atlasSurfaceFeatures(vec2 uv) {
   return texture(surfaceMask, uv).rg;
 }
 vec3 atlasSurface(vec3 land, float water, float runway, vec2 uv) {
-  float fill = showWater * smoothstep(0.35, 0.65, water);
-  float edge = showWater * (1.0 - smoothstep(0.08, 0.43, abs(water - 0.5)));
-  float hatch = (uv.x * 0.72 + uv.y) * 290.0;
-  float spacing = fwidth(hatch);
-  float mark = (1.0 - smoothstep(0.035, 0.06 + spacing, abs(fract(hatch) - 0.5))) *
-    (1.0 - smoothstep(0.18, 0.45, spacing));
-  vec3 surface = mix(land, vec3(0.225, 0.243, 0.26) + mark * 0.036, fill);
-  surface = mix(surface, vec3(0.30, 0.32, 0.34), edge * 0.34);
+  float fill = showWater * smoothstep(0.44, 0.56, water);
+  float edge = showWater * (1.0 - smoothstep(0.08, 0.39, abs(water - 0.5)));
+  vec2 pos = uv * shadeTransform.xy + shadeTransform.zw;
+  vec2 shade = texture(shadeMask, clamp(pos, 0.0, 1.0)).rg;
+  float shadow = max(shade.r * showBuildings, shade.g * showTrees);
+  float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5;
+  vec3 paper = land - shadow * vec3(0.305, 0.29, 0.259) + grain * 0.061;
+  vec3 surface = mix(paper, vec3(0.59, 0.725, 0.755) + grain * 0.022, fill);
+  surface = mix(surface, vec3(0.46, 0.415, 0.337), edge * 0.29);
   return mix(surface, vec3(0.48, 0.49, 0.49), showWater * runway * 0.78);
 }
 czm_material czm_getMaterial(czm_materialInput materialInput) {
@@ -110,14 +111,63 @@ export class Terrain {
       bounds: config.bounds, width: config.terrain.width, height: config.terrain.height,
       unitsPerMeter: 10, values: new Int16Array(config.terrain.width * config.terrain.height),
     };
+    // A metre per texel in the town centre. Outside the crop the border is black.
+    const [west, south, east, north] = this.renderGrid.bounds;
+    const [x, y] = config.focus;
+    const [sx, sy] = localScale(y);
+    this.project = ([lon, lat]) => [1536 + (lon-x)*sx, 768 + (y-lat)*sy];
+    const shadeTransform = new C.Cartesian4((east-west)*sx/3072, (north-south)*sy/1536,
+      0.5+(west-x)*sx/3072, 0.5+(south-y)*sy/1536);
     this.material = new C.Material({
       fabric: { uniforms: {
+        shadeMask: C.Material.DefaultImageId, shadeTransform, showBuildings: 1.0, showTrees: 1.0,
         intervalM: config.terrain.contourIntervalM, showContours: 0.0,
         surfaceMask: surfaceMask(this.renderGrid, basemap), showWater: 1.0,
       }, source: contourShader },
       translucent: false,
     });
     this.rebuild();
+  }
+
+  updateShadows(buildings = this.buildings) {
+    this.buildings = buildings;
+    const mask = document.createElement('canvas');
+    mask.width = 3072;
+    mask.height = 1536;
+    const ctx = mask.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, mask.width, mask.height);
+    ctx.beginPath();
+    ctx.rect(3, 3, mask.width-6, mask.height-6);
+    ctx.clip();
+    // Sample a fixed studio light at different heights for a soft contact edge.
+    for (const id of buildings.records.keys()) {
+      const h = buildings.get(id).heightM;
+      for (const rings of buildings.polygons(id)) {
+        const path = new Path2D();
+        for (const ring of rings) {
+          ring.forEach((p,i) => path[i ? 'lineTo' : 'moveTo'](...this.project(p)));
+          path.closePath();
+        }
+        for (let i=0; i<8; i++) {
+          ctx.setTransform(1,0,0,1,-h*i/7,h*i/16);
+          ctx.fillStyle = 'rgba(255,0,0,0.24)';
+          ctx.fill(path, 'evenodd');
+        }
+      }
+    }
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = '#006900';
+    ctx.beginPath();
+    for (const { point, height } of this.trees ?? []) {
+      const [x,y] = this.project(point);
+      ctx.moveTo(x,y);
+      ctx.ellipse(x-height*0.36,y+height*0.16,height*0.49,height*0.16,-0.42,0,2*Math.PI);
+    }
+    ctx.fill();
+    this.material.uniforms.shadeMask = mask;
+    this.scene.requestRender();
   }
 
   elevation(lon, lat) {
@@ -152,7 +202,7 @@ export class Terrain {
           ? (values[i + 1] - values[i - 1]) / (2 * unitsPerMeter * spacingM[0]) +
             (values[i + width] - values[i - width]) / (2 * unitsPerMeter * spacingM[1]) : 0;
         const tone = Math.max(-34, Math.min(8, lightSlope * 52)) - Math.max(0, values[i] / unitsPerMeter - 76) * 0.20;
-        const land = this.basemap ? [241, 240, 235] : [239, 239, 236];
+        const land = this.basemap ? [239, 222, 199] : [239, 239, 236];
         colors.set([...land.map(value => value + (this.relief ? tone : 0)), 255], i * 4);
         if (row < height - 1 && col < width - 1) {
           indices.set([i, i + width, i + 1, i + 1, i + width, i + width + 1], index);

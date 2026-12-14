@@ -3,7 +3,7 @@
   font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
   color: #232422;
   background: #eeeee9;
-  --paper: #f6f6f1;
+  --paper: #fbf8f1;
   --ink: #232422;
   --subtle: #60615d;
   --line: #cecfca;
@@ -19,7 +19,7 @@ button:hover { background: #e6e6df; }
 button[aria-pressed="true"] { color: white; background: var(--accent); border-color: var(--accent); }
 button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 a { color: inherit; }
-.masthead { display: flex; align-items: center; gap: 19px; padding: 0 23px; background: #242526; color: #f2f2eb; z-index: 2; }
+.masthead { display: flex; align-items: center; gap: 19px; padding: 0 23px; background: #34332d; color: #f2f2eb; z-index: 2; }
 .brand { white-space: nowrap; font-size: 13px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
 .community { border-left: 1px solid #565857; padding-left: 19px; color: #c6c6be; font-size: 12px; }
 .header-button { margin-left: auto; color: #f2f2eb; background: transparent; border-color: #666862; white-space: nowrap; font-size: 12px; }
@@ -47,9 +47,11 @@ input:not([type=checkbox]), textarea, select { padding: 5px 8px; background: #fd
 #layers small { color: var(--subtle); }
 .swatch { display: inline-block; width: 13px; height: 10px; border: 1px solid #a3a39e; }
 .buildings { background: white; }
-.terrain { background: #e5e5df; }
-.basemap { background: #3a3e42; }
-.roads { background: linear-gradient(transparent 40%, #a44b32 40% 65%, transparent 65%); }
+.trees { background: #838568; }
+#tree-credit { padding: 12px 22px 0; font-size: 10px; }
+.terrain { background: #ecddc5; }
+.basemap { background: #99b9c0; }
+.roads { background: linear-gradient(transparent 40%, #ad9175 40% 65%, transparent 65%); }
 .labels { background: #555659; }
 .contours { background: repeating-linear-gradient(170deg, #eeeee7 0 2px, #8b8c86 2px 3px); }
 .measure-tools { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -67,7 +69,9 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 650; }
 #edit-form { margin-top: 8px; }
 #edit-form label { display: grid; font-size: 12px; gap: 3px; margin-bottom: 7px; }
 .panel-footer button { font-size: 12px; }
-#map-shell { flex: 1; min-width: 0; position: relative; background: #e9e9e6; overflow: hidden; }
+#map-shell:not([data-ready]) #map { opacity: 0; }
+#map-shell:not([data-ready])::before { content: 'Preparing model…'; position: absolute; inset: 48% 0 auto; text-align: center; font: italic 21px Georgia, serif; color: #71644f; }
+#map-shell { flex: 1; min-width: 0; position: relative; background: #eee2cf; overflow: hidden; }
 #map, .cesium-viewer, .cesium-viewer-cesiumWidgetContainer, .cesium-widget, .cesium-widget canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cesium-widget canvas { cursor: grab; touch-action: none; }
 .cesium-widget canvas.is-panning { cursor: grabbing !important; }

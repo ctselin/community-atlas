@@ -66,6 +66,7 @@
         <div class="section-head"><h2 id="layers-title">Layers</h2></div>
         <div id="layers">
           <label><i class="swatch buildings"></i>Buildings<input type="checkbox" data-layer="buildings" checked></label>
+          <label id="tree-control" hidden><i class="swatch trees"></i>Tree cover · illustrative<input type="checkbox" data-layer="trees" checked></label>
           <label><i class="swatch terrain"></i>Terrain<input type="checkbox" data-layer="terrain" checked></label>
           <label><i class="swatch basemap"></i>Vector basemap<input type="checkbox" data-layer="basemap" checked></label>
           <label><i class="swatch roads"></i>Roads<input type="checkbox" data-layer="roads" checked></label>
@@ -92,6 +93,7 @@
         <button id="export-data" type="button">Export building JSON</button>
       </div>
       </details>
+      <p class="hint" id="tree-credit" hidden>Illustrative trees, not surveyed locations. <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
       <p id="terrain-source" class="hint"></p>
     </aside>
 

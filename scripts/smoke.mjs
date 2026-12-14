@@ -158,7 +158,7 @@ try {
   await page.locator('#clear-building').click();
   if (!(await page.locator('#layers').isVisible())) await mapOptions.click();
 
-  for (const name of ['terrain', 'basemap', 'roads', 'buildings']) {
+  for (const name of ['terrain', 'basemap', 'roads', 'buildings', 'trees']) {
     const control = page.locator(`[data-layer="${name}"]`);
     await control.uncheck();
     if (name === 'terrain') assert.equal(await page.locator('#map-status').innerText(), 'Terrain hidden');
@@ -249,7 +249,7 @@ try {
   await fixture.close();
 
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan'] }, null, 2));
+  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan', 'clinic'] }, null, 2));
 } finally {
   if (errors.length) console.error(errors);
   await browser.close();

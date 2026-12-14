@@ -29,3 +29,9 @@ The viewer adds an estimated gable to each footprint in 3D. Its ridge follows th
 ## Deploy
 
 GitHub Pages uses GitHub Actions as its source. Push to `main` or invoke the deployment workflow. The workflow installs dependencies, validates all community bundles, builds `dist/`, and uploads and deploys a Pages artifact. The HTML points to a release directory keyed by the application and data content so a refreshed page loads the matching modules and dataset together. The original asset URLs remain available for existing links. Browser verification can target the published URL and reports first-load resource transfer based on browser performance entries.
+
+## Fixed architectural view
+
+The townsite uses an orthographic camera with a 46° downward angle. The configured distanceM controls horizontal span in metres. Click to center a building, scroll or pinch to zoom and drag to pan. Camera rotation stays disabled. Road widths are symbolic by class, scaled with zoom and clamped for legibility. They are unsuitable for right-of-way measurements.
+
+The model uses shader grain, three shared procedural tree images and a town-centred shadow mask with separate building and tree channels. Shadows approximate studio lighting, independent of local time and sun angle. Buildings outside the mask still use their original geometry. The shadow mask and tree symbols are display aids and do not change the DEM or exported building data. The new clinic retains its documented red roof accent. The generated concept artwork is not shipped.

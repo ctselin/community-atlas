@@ -16,12 +16,17 @@ export function fixedCamera(viewer, terrain, config, onTap) {
   const pointers = new Map();
   scene.screenSpaceCameraController.enableInputs = false;
 
+  camera.frustum = new C.OrthographicFrustum({
+    width: distance, aspectRatio: canvas.clientWidth / canvas.clientHeight, near: 1, far: 1e7,
+  });
+
   function setView(point, range) {
     focus = [between(point[0], west, east), between(point[1], south, north)];
     distance = between(range, 28, maxDistance);
     const target = C.Cartesian3.fromDegrees(...focus, terrain.sceneHeight(...focus));
-    camera.lookAt(target, new C.HeadingPitchRange(heading, pitch, distance));
+    camera.lookAt(target, new C.HeadingPitchRange(heading, pitch, Math.max(400, distance)));
     camera.lookAtTransform(C.Matrix4.IDENTITY);
+    camera.frustum.width = distance;
     scene.requestRender();
   }
 
@@ -97,9 +102,9 @@ export function fixedCamera(viewer, terrain, config, onTap) {
       const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
       const pitchFactor = Math.sin(C.Math.toRadians(53)) / Math.sin(-pitch);
       setView([(west + east) / 2, (south + north) / 2],
-        config.homeDistanceM * Math.max(1, 1.15 / aspect, pitchFactor));
+        config.homeDistanceM * Math.max(1.22, 0.6 * aspect / pitchFactor));
     },
     zoom,
-    focus: coordinates => setView(coordinates, 180),
+    focus: coordinates => setView(coordinates, Math.min(distance, 185)),
   };
 }

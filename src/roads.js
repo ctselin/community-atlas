@@ -1,10 +1,10 @@
 const C = window.Cesium;
 
 const styles = {
-  connection: { label: 'Connecting roads', color: '#a44b32', width: 4.4 },
-  residential: { label: 'Residential streets', color: '#385f78', width: 3.5 },
-  service: { label: 'Access roads', color: '#575b4c', width: 2.7 },
-  trail: { label: 'Tracks & paths', color: '#715a82', width: 2.4, dashed: true },
+  connection: { label: 'Connecting roads', color: '#af9377', width: 6.5 },
+  residential: { label: 'Residential streets', color: '#c8ae92', width: 5 },
+  service: { label: 'Access roads', color: '#b8ac94', width: 3.4 },
+  trail: { label: 'Tracks & paths', color: '#9b8368', width: 1.1, dashed: true },
 };
 
 function styleFor(kind) {
@@ -26,13 +26,16 @@ function styleFor(kind) {
   }
 }
 
-export function roadAppearance(kind) {
+export function roadAppearance(kind, scene) {
   const { color, width, dashed } = styleFor(kind);
   const line = C.Color.fromCssColorString(color);
   const material = dashed
     ? new C.PolylineDashMaterialProperty({ color: line, dashLength: 12 })
-    : new C.PolylineOutlineMaterialProperty({ color: line, outlineColor: C.Color.fromCssColorString('#faf9f3'), outlineWidth: 0.65 });
-  return { width, material };
+    : new C.PolylineOutlineMaterialProperty({ color: line, outlineColor: C.Color.fromCssColorString('#9f876e'), outlineWidth: 0.45 });
+  return { width: new C.CallbackProperty(() => {
+    const pixels = width * scene.canvas.clientWidth / scene.camera.frustum.width;
+    return Math.max(dashed ? 1 : 1.5, Math.min(dashed ? 2.4 : 96, pixels * 0.76));
+  }, false), material };
 }
 
 export function renderRoadLegend(list, features) {

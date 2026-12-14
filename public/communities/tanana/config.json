@@ -29,10 +29,11 @@
       -152.0817,
       65.1715
     ],
-    "distanceM": 470,
+    "distanceM": 940,
     "headingDegrees": 18,
-    "pitchDegrees": -31
+    "pitchDegrees": -46
   },
+  "treeCover": { "width": 961, "height": 217, "origin": [-152.12208333333334, 65.18008333333333], "step": 0.00008333333333333333 },
   "homeDistanceM": 10200,
   "runways": {
     "way/33801026": {

@@ -1,3 +1,4 @@
+import { woodland } from './woodland.js';
 import { Buildings, formatHeight } from './buildings.js';
 import { FEET_PER_METER } from './geography.js';
 import { Measurements } from './measurements.js';
@@ -41,7 +42,7 @@ async function initialize() {
   });
   viewer.resolutionScale = Math.min(1.25, Math.max(0.8, window.devicePixelRatio));
   const { scene, camera } = viewer;
-  scene.backgroundColor = C.Color.fromCssColorString('#e9e9e6');
+  scene.backgroundColor = C.Color.fromCssColorString('#eee2cf');
   scene.globe.baseColor = scene.backgroundColor;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.showGroundAtmosphere = false;
@@ -55,6 +56,9 @@ async function initialize() {
     sources[layer] = await viewer.dataSources.add(new C.CustomDataSource(layer));
   }
   const buildings = new Buildings(scene, sources.buildings, sources.labels, terrain, metadata, footprints.features, base);
+  const trees = config.treeCover ? woodland(scene, terrain, map.features, footprints.features,
+    new Uint8Array(await fetchAsset('tree-cover.bin', 'arrayBuffer'))) : null;
+  $('tree-control').hidden = $('tree-credit').hidden = !trees;
   const hasRoads = renderRoadLegend($('road-legend-items'), map.features);
   $('road-legend').hidden = !hasRoads;
   sources.labels.show = false;
@@ -77,7 +81,7 @@ async function initialize() {
       }[geometry.type]();
       for (const coordinates of runway && properties.widthM ? [] : lines) {
         const positions = drape(coordinates, terrain, road ? 1.8 : runway ? 1.4 : 1.0);
-        const appearance = road ? roadAppearance(properties.kind) : {
+        const appearance = road ? roadAppearance(properties.kind, scene) : {
           width: runway ? 6 : 1.25,
           material: C.Color.fromCssColorString(runway ? '#626464' : '#a4a4a0'),
         };
@@ -264,6 +268,7 @@ async function initialize() {
       terrain.rebuild();
       basemapLines();
       buildings.rebuild();
+      trees?.rebuild();
       measurements.reset();
       terrainStatus();
     }
@@ -272,6 +277,8 @@ async function initialize() {
       terrain.rebuild();
       sources.airport.show = checked;
     }
+    if (dataset.layer === 'buildings') terrain.material.uniforms.showBuildings = Number(checked);
+    if (dataset.layer === 'trees') trees?.toggle(checked);
     if (dataset.layer === 'contours') terrain.setContours(checked);
     if (sources[dataset.layer]) sources[dataset.layer].show = checked;
     if (dataset.layer === 'roads') $('road-legend').hidden = !checked || !hasRoads;
@@ -290,7 +297,10 @@ async function initialize() {
     const picked = scene.pick(position);
     const id = picked?.id?.properties?.buildingId?.getValue();
     if (measurements.mode) measurements.pick(pointAt(position), id);
-    else setInspector(id ?? null);
+    else {
+      setInspector(id ?? null);
+      if (id) navigation.focus(buildings.get(id).coordinates);
+    }
     scene.requestRender();
   });
   window.addEventListener('keydown', event => {
@@ -327,7 +337,17 @@ async function initialize() {
     navigation.focus(buildings.get(requested).coordinates);
     setInspector(requested);
   } else navigation.home();
-  $('map-shell').dataset.ready = 'true';
+  // Data downloads can finish before Cesium's asynchronous polygon batches.
+  const ready = scene.postRender.addEventListener(() => {
+    if (!viewer.dataSourceDisplay.update(viewer.clock.currentTime)) {
+      scene.requestRender();
+      return;
+    }
+    ready();
+    $('map-shell').dataset.ready = 'true';
+    scene.requestRender();
+  });
+  scene.requestRender();
 }
 
 initialize().catch(error => {
