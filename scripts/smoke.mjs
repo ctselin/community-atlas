@@ -105,8 +105,10 @@ try {
   await page.locator('#building-query').fill(example.id);
   await page.locator('#building-search button').click();
   assert.equal(await page.locator('#building-id').innerText(), example.id);
+  await page.locator('#technical summary').click();
   assert.match(await page.locator('#building-fields').innerText(), /Footprint[\s\S]*Ground[\s\S]*GIS Derived/);
   assert.match(await page.locator('#building-fields').innerText(), /Model roof\s+Gabled\s+Estimated procedural form/);
+  await page.locator('#technical summary').click();
   await screenshot('building');
 
   await page.locator('#clear-building').click();
@@ -141,6 +143,7 @@ try {
   await page.locator('#edit-height').fill('26.5');
   await page.locator('#edit-roof').selectOption('gabled');
   await page.locator('#edit-form button[type="submit"]').click();
+  await page.locator('#technical summary').click();
   assert.match(await page.locator('#building-fields').innerText(), /26.5 ft[\s\S]*Browser-local estimate[\s\S]*gabled/);
   const downloadReady = page.waitForEvent('download');
   await page.locator('#export-data').click();
@@ -152,7 +155,7 @@ try {
   await page.locator('#map-shell[data-ready="true"]').waitFor();
   await page.locator('#building-query').fill(example.id);
   await page.locator('#building-search button').click();
-  assert.match(await page.locator('#building-fields').innerText(), /26.5 ft/);
+  assert.match(await page.locator('#quick-facts').innerText(), /26.5 ft/);
   await page.locator('#editor summary').click();
   await page.locator('#restore-building').click();
   await page.locator('#clear-building').click();
@@ -199,8 +202,35 @@ try {
   await page.goto(clinic.href, { waitUntil: 'networkidle' });
   await page.locator('#map-shell[data-ready="true"]').waitFor();
   assert.equal(await page.locator('#building-title').innerText(), 'Tanana Health Center');
-  assert.match(await page.locator('#building-fields').innerText(), /Approximate/);
+  assert.match(await page.locator('#building-fields').textContent(), /Approximate/);
+  await page.locator('#map canvas[data-detail="TN-0001"]').waitFor();
+  await page.locator('#selection').waitFor();
+  await page.mouse.move(centerX,centerY);
+  await page.locator('#hover-label').waitFor({timeout:5000});
+  assert.equal(await page.locator('#hover-label').innerText(),'Tanana Health Center');
+  await page.mouse.move(15,20);
   await screenshot('clinic');
+  await page.locator('#drawings').click();
+  const sheet = page.locator('#records img');
+  await sheet.evaluate(img => img.decode());
+  await screenshot('drawings');
+  await page.getByText('A201 · Exterior elevations').click();
+  await sheet.evaluate(img => img.decode());
+  await page.keyboard.press('Escape');
+  await page.locator('#facilities').click();
+  await page.locator('#records details').nth(1).locator('summary').click();
+  await screenshot('facilities');
+  await page.keyboard.press('Escape');
+  await page.locator('#entry-view').click();
+  await screenshot('entrance');
+  await page.locator('#entry-view').click();
+  await page.locator('#building-query').fill('School');
+  await page.locator('#building-search button').click();
+  assert.equal(await page.locator('#building-title').innerText(),'Maudrey J. Sommer School');
+  await page.locator('#map-options > summary').click();
+  await page.locator('[data-layer="colors"]').uncheck();
+  await page.locator('[data-layer="colors"]').check();
+  await page.locator('#selection').waitFor();
   const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
   mobile.on('pageerror', error => errors.push(error.message));
   await mobile.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
@@ -249,7 +279,7 @@ try {
   await fixture.close();
 
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan', 'clinic'] }, null, 2));
+  console.log(JSON.stringify({ url, buildings: records.length, firstLoad: timing, screenshots: ['overview', 'building', 'plan', 'clinic', 'drawings', 'facilities', 'entrance'] }, null, 2));
 } finally {
   if (errors.length) console.error(errors);
   await browser.close();

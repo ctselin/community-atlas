@@ -45,7 +45,13 @@
         <div class="section-head"><h2>Building information</h2><button id="clear-building" type="button" aria-label="Clear building selection">Close</button></div>
         <h3 id="building-title"></h3>
         <p id="building-id" class="identifier"></p>
-        <dl id="building-fields"></dl>
+        <button type="button" id="entry-view" hidden>View entrance</button>
+        <dl id="quick-facts"></dl>
+        <div class="record-links">
+          <button id="drawings" type="button">Drawings <small>Demo ↗</small></button>
+          <button id="facilities" type="button">Facility management <small>Demo ↗</small></button>
+        </div>
+        <details id="technical"><summary>Model details &amp; sources</summary><dl id="building-fields"></dl></details>
         <details id="editor">
           <summary>Edit building locally</summary>
           <form id="edit-form">
@@ -66,6 +72,7 @@
         <div class="section-head"><h2 id="layers-title">Layers</h2></div>
         <div id="layers">
           <label><i class="swatch buildings"></i>Buildings<input type="checkbox" data-layer="buildings" checked></label>
+          <label><i class="swatch roof-colors"></i>Estimated colors<input type="checkbox" data-layer="colors" checked></label>
           <label id="tree-control" hidden><i class="swatch trees"></i>Tree cover · illustrative<input type="checkbox" data-layer="trees" checked></label>
           <label><i class="swatch terrain"></i>Terrain<input type="checkbox" data-layer="terrain" checked></label>
           <label><i class="swatch basemap"></i>Vector basemap<input type="checkbox" data-layer="basemap" checked></label>
@@ -99,6 +106,8 @@
 
     <section id="map-shell" aria-label="Interactive geographic model">
       <div id="map"></div>
+      <div id="selection" hidden><span></span></div>
+      <div id="hover-label" hidden></div>
       <div id="map-heading" class="map-heading">
         <span id="north-needle" title="North">▲</span><span aria-label="North">N</span><span class="vertical-divider"></span><span id="map-status" role="status">Loading</span>
       </div>
@@ -121,5 +130,10 @@
       </div>
     </section>
   </main>
+  <dialog id="records" aria-labelledby="records-title">
+    <header><div><p id="record-context"></p><h2 id="records-title"></h2></div><form method="dialog"><button>Close ×</button></form></header>
+    <p class="demo-note">DEMO &nbsp; / &nbsp; Fictional sample records only. No private files or cloud connection.</p>
+    <div id="record-body"></div>
+  </dialog>
 </body>
 </html>

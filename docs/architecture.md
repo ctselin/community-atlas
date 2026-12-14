@@ -41,3 +41,9 @@ The model uses shader grain, three shared procedural tree images and a town-cent
 The DEM is rendered in patches of at most 96 × 72 cells, with shared edge samples and unchanged triangulation. Tree batches use 384 m cells. Cesium can reject offscreen groups. The local DEM replaces globe rendering. Single-sample drawing reduces edge smoothing and fill cost. Slower streams of pointer or wheel events temporarily use a 0.68 render scale. The prior scale returns on release or after 220 ms of wheel inactivity.
 
 After building, run `node scripts/benchmark.mjs` with the same CHROMIUM_PATH as the smoke test. This runs a synthetic out-and-back drag on the townsite at 1440 × 900 in headless Chromium with SwiftShader. Results are mean animation frame intervals for the final 20 steps. The two full-scene passes bracket tests with one layer hidden at a time. These timings compare builds under software rendering and do not predict GPU frame rates.
+
+## Building records demo
+
+The two public sample SVG sheets describe a fictional workshop. Every selected building opens the same samples and example task list. The context label is derived from the selected ID, with no private request or write. Keep real files, identities, jobs and notes out of the client and public deployment. A future private service should authorize access to each building and record before returning data.
+
+The default camera remains fixed. Selected models with an entryView can opt into a second fixed preset. Closing selection, Town, Extent and selecting another building restore the normal orientation. Estimated colors can be disabled for neutral massing. The hover label uses a delayed pick that is cancelled on drag. Selection is a projected screen frame independent of the building materials.

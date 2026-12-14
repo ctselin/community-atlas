@@ -6,10 +6,17 @@ const midpoint = (a, b) => new C.Cartesian2((a.x + b.x) / 2, (a.y + b.y) / 2);
 export function fixedCamera(viewer, terrain, config, onTap) {
   const { canvas, scene, camera } = viewer;
   const view = config.townsiteView ?? { focus: config.focus, headingDegrees: 0, pitchDegrees: -40, distanceM: config.homeDistanceM };
-  const heading = C.Math.toRadians(view.headingDegrees);
-  const pitch = C.Math.toRadians(view.pitchDegrees);
+  let heading = C.Math.toRadians(view.headingDegrees);
+  let pitch = C.Math.toRadians(view.pitchDegrees);
   const [west, south, east, north] = config.bounds;
   const maxDistance = config.homeDistanceM * 3;
+  let targetHeight = 0;
+  function orient(preset = view) {
+    heading = C.Math.toRadians(preset.headingDegrees);
+    pitch = C.Math.toRadians(preset.pitchDegrees);
+    targetHeight = preset.localTargetM?.[2] ?? 0;
+    document.getElementById('north-needle').style.transform = 'rotate(' + (-heading) + 'rad)';
+  }
   let focus = view.focus;
   let distance = view.distanceM;
   let tap;
@@ -23,7 +30,7 @@ export function fixedCamera(viewer, terrain, config, onTap) {
   function setView(point, range) {
     focus = [between(point[0], west, east), between(point[1], south, north)];
     distance = between(range, 28, maxDistance);
-    const target = C.Cartesian3.fromDegrees(...focus, terrain.sceneHeight(...focus));
+    const target = C.Cartesian3.fromDegrees(...focus, terrain.sceneHeight(...focus) + targetHeight);
     camera.lookAt(target, new C.HeadingPitchRange(heading, pitch, Math.max(400, distance)));
     camera.lookAtTransform(C.Matrix4.IDENTITY);
     camera.frustum.width = distance;
@@ -126,14 +133,29 @@ export function fixedCamera(viewer, terrain, config, onTap) {
 
   return {
     heading,
-    home: () => setView(view.focus, view.distanceM),
+    home() { orient(); setView(view.focus, view.distanceM); },
+    entrance(record) {
+      const preset = record.model.entryView;
+      orient(preset);
+      const [x,y] = preset.localTargetM;
+      const origin = C.Cartesian3.fromDegrees(...record.coordinates);
+      const frame = C.Transforms.headingPitchRollToFixedFrame(origin,
+        new C.HeadingPitchRoll(C.Math.toRadians(record.model.headingDegrees),0,0));
+      const point = C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(frame,
+        new C.Cartesian3(x,y,0), new C.Cartesian3()));
+      setView([C.Math.toDegrees(point.longitude), C.Math.toDegrees(point.latitude)],preset.widthM);
+    },
     extent: () => {
+      orient();
       const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
       const pitchFactor = Math.sin(C.Math.toRadians(53)) / Math.sin(-pitch);
       setView([(west + east) / 2, (south + north) / 2],
         config.homeDistanceM * Math.max(1.22, 0.6 * aspect / pitchFactor));
     },
     zoom,
-    focus: coordinates => setView(coordinates, Math.min(distance, 185)),
+    focus(coordinates, span) {
+      orient();
+      setView(coordinates, span ?? Math.min(distance, 185));
+    },
   };
 }

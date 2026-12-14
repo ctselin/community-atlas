@@ -6,7 +6,17 @@
     "verification": {
       "name": "Documented"
     },
-    "notes": "School name checked against the Alaska Department of Education and Early Development. The building footprint comes from OpenStreetMap."
+    "notes": "The 2023–2028 community plan also locates the public library inside the school. Exterior colors are approximate.",
+    "aliases": [
+      "Tanana School",
+      "Tanana Elementary and High School",
+      "Sommer School",
+      "School",
+      "Tanana Community/School Library",
+      "Library"
+    ],
+    "wallColor": "rose",
+    "lastUpdated": "2026-12-14"
   },
   "TN-W184719828": {
     "name": "Former Tanana Health Center",
@@ -16,7 +26,9 @@
     "verification": {
       "name": "Documented"
     },
-    "notes": "Former clinic, building 13. The new Tanana Health Center is west of this site."
+    "notes": "Former clinic, building 13. The new Tanana Health Center is west of this site.",
+    "roofColor": "brick",
+    "wallColor": "ivory"
   },
   "TN-0001": {
     "name": "Tanana Health Center",
@@ -32,7 +44,7 @@
     "sourceLastEdited": null,
     "lastUpdated": "2026-12-14",
     "roofType": "gabled",
-    "roofColor": "red",
+    "roofColor": "brick",
     "reportedAreaFt2": 6393,
     "verification": {
       "name": "Documented",
@@ -40,8 +52,115 @@
       "coordinates": "Estimated",
       "area": "Estimated",
       "footprint": "Estimated",
-      "roof": "Estimated"
+      "roof": "Estimated",
+      "model": "Estimated"
     },
-    "notes": "Open house July 31, 2026. Approximate location west of the former clinic. The published 6,393 sq ft is facility area. The single-storey rectangle and roof geometry are estimates. Entry canopy omitted."
+    "notes": "Exterior based on July 2026 opening photos. West entrance, proportions, openings and height are estimated. Unseen elevations simplified. Reported facility area 6,393 sq ft.",
+    "model": {
+      "uri": "models/clinic-v1.glb",
+      "headingDegrees": 7.5,
+      "entryView": {
+        "headingDegrees": 84,
+        "pitchDegrees": -14,
+        "widthM": 32,
+        "localTargetM": [
+          -7,
+          -10,
+          2.4
+        ]
+      }
+    },
+    "heightM": 5.7,
+    "heightBasis": "Photo-based ridge estimate",
+    "wallColor": "sand"
+  },
+  "TN-W184719839": {
+    "name": "Tanana Elders Residence",
+    "aliases": [
+      "Tanana Regional Elders Residence",
+      "Our Parents Home",
+      "Elders Residence"
+    ],
+    "nameSource": "Alaska DEC site plan",
+    "nameSourceUrl": "https://dec.alaska.gov/media/18159/tanana-dvcr-001-relocate-elders-lift-station.pdf#page=3",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "Documented"
+    },
+    "notes": "West of the Tribal Council building on First Avenue. Historical site plan."
+  },
+  "TN-W184719837": {
+    "name": "Tanana Fire Station",
+    "aliases": [
+      "Tanana Fire Department",
+      "Fire Station"
+    ],
+    "nameSource": "Tanana Community Plan",
+    "nameSourceUrl": "https://www.tananachiefs.org/wp-content/uploads/2022/11/Tanana-Community-Plan-2023-Final.pdf#page=25",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "GIS Derived"
+    },
+    "notes": "OSM fire station immediately behind the City Office, as described in the community plan. Current location needs confirmation.",
+    "wallColor": "barn"
+  },
+  "TN-W184719835": {
+    "name": "Tanana Washeteria",
+    "aliases": [
+      "Tanana Laundry",
+      "Washeteria"
+    ],
+    "nameSource": "Joint City & Tribal plan",
+    "nameSourceUrl": "https://www.tananachiefs.org/wp-content/uploads/2022/02/Tanana-Joint-City-Tribal-HMP-2017.pdf#page=51",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "Estimated"
+    },
+    "notes": "Probable Airport Road location. Building match is approximate."
+  },
+  "TN-W184719848": {
+    "name": "Tanana Commercial Store & Post Office",
+    "aliases": [
+      "Tanana Commercial Company",
+      "Post Office"
+    ],
+    "nameSource": "Joint City & Tribal plan · EF-21",
+    "nameSourceUrl": "https://www.tananachiefs.org/wp-content/uploads/2022/02/Tanana-Joint-City-Tribal-HMP-2017.pdf#page=49",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "Estimated"
+    },
+    "notes": "Historical facility name and approximate building match from 2017. Present occupants and business name unconfirmed."
+  },
+  "TN-W184719843": {
+    "name": "Tanana Community Hall",
+    "aliases": [
+      "Community Hall"
+    ],
+    "nameSource": "Tanana Community Plan",
+    "nameSourceUrl": "https://www.tananachiefs.org/wp-content/uploads/2022/11/Tanana-Community-Plan-2023-Final.pdf#page=25",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "GIS Derived"
+    },
+    "notes": "OSM building name. Green roof and log finish interpreted from the community plan.",
+    "roofColor": "sage",
+    "wallColor": "log"
+  },
+  "TN-W184719840": {
+    "name": "Tanana City Hall",
+    "aliases": [
+      "City of Tanana",
+      "City Office",
+      "City Hall"
+    ],
+    "nameSource": "Tanana Community Plan",
+    "nameSourceUrl": "https://www.tananachiefs.org/wp-content/uploads/2022/11/Tanana-Community-Plan-2023-Final.pdf",
+    "lastUpdated": "2026-12-14",
+    "verification": {
+      "name": "GIS Derived"
+    },
+    "notes": "OSM location. Brown log finish interpreted from the community plan.",
+    "wallColor": "log"
   }
 }

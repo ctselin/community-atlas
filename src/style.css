@@ -111,3 +111,45 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 650; }
   .map-bottom { inset: auto 7px 7px; }
   .road-legend { left: 7px; bottom: 39px; }
 }
+
+/* Selected geometry keeps its material. Only the frame follows the camera. */
+#selection, #hover-label { position:absolute; top:0; left:0; pointer-events:none; }
+#selection { --line-end:linear-gradient(#1b4247,#1b4247);
+  background:var(--line-end) left top, var(--line-end) right top, var(--line-end) left bottom, var(--line-end) right bottom,
+    var(--line-end) left top, var(--line-end) right top, var(--line-end) left bottom, var(--line-end) right bottom;
+  background-size:15px 2px,15px 2px,15px 2px,15px 2px,2px 15px,2px 15px,2px 15px,2px 15px;
+  background-repeat:no-repeat; filter:drop-shadow(0 0 1px white) drop-shadow(0 0 1px white); }
+#hover-label, #selection span { color:white; background:#203e40; padding:5px 10px; font-size:12px; white-space:nowrap; }
+#hover-label { z-index:3; box-shadow:0 2px 8px #0002; }
+#selection span { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); }
+.roof-colors { background:linear-gradient(90deg,#994c3e 50%,#8299ac 50%); }
+#entry-view { font-size:12px; }
+#technical, #editor { margin-top:12px; }
+.record-links { display:grid; gap:6px; }
+.record-links button { display:flex; justify-content:space-between; align-items:center; padding:10px; font-size:13px; font-weight:600; }
+.record-links button:first-child { background:#244143; color:white; border-color:#244143; }
+.record-links button:first-child:hover { background:#375a5d; }
+.record-links small { font-weight:400; font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+#records { width:min(1050px,94vw); max-height:94dvh; color:var(--ink); background:var(--paper); border:0; padding:0; box-shadow:0 20px 80px #1c242c38; }
+#records::backdrop { background:#22272580; }
+#records header, #record-body nav { display:flex; align-items:center; gap:10px; padding:14px 22px; }
+#records header { justify-content:space-between; }
+#records h2 { font:28px Georgia,serif; margin:2px 0; }
+#record-context { font-size:12px; color:var(--subtle); }
+.demo-note { color:#834326; background:#f4e6d6; font-size:12px; padding:8px 22px; }
+#record-body nav { flex-wrap:wrap; font-size:12px; }
+#record-body nav button:last-of-type { margin-left:auto; }
+#record-body nav button[aria-pressed=true] { background:#244143; }
+.sheet { overflow:auto; background:#ddd9d0; max-height:62dvh; padding:16px; }
+.sheet img { display:block; width:100%; height:auto; max-height:57dvh; }
+.sheet.large img { width:max(160%,1100px); max-height:none; }
+.task-list { padding:16px 22px 28px; }
+.task-list details { border-bottom:1px solid var(--line); padding:16px 0; }
+.task-list summary { font-size:15px; }
+.task-list time { float:right; font:12px monospace; }
+.task-list small { display:inline-block; width:94px; color:#875133; }
+.task-list p { color:var(--subtle); margin:10px 0 0; }
+@media(max-width:650px) {
+  .task-list time { float:none; display:block; margin-top:5px; }
+  #record-body nav button:last-of-type { margin-left:0; }
+}

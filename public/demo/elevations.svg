@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 680" width="1050" height="680" font-family="Arial,sans-serif" fill="#23393b">
+<title>DEMO · Fictional workshop · Exterior elevations</title>
+<rect width="1050" height="680" fill="#fffefa"/><rect x="22" y="22" width="1006" height="636" stroke="#31474a" fill="none"/>
+<text x="49" y="60" font-size="17" letter-spacing="3">COMMUNITY ATLAS   /   SAMPLE WORKSHOP</text>
+<text x="998" y="60" text-anchor="end" font-size="15" fill="#aa472a">FICTIONAL DEMO   •   NOT FOR CONSTRUCTION</text>
+<defs><pattern id="clad" width="8" height="8" patternUnits="userSpaceOnUse"><path stroke="#adaca3" d="M0 8H8"/></pattern></defs>
+<g stroke="#2b4142" fill="none" stroke-width="2">
+<path d="M82 300H970M82 535H970"/>
+<path fill="url(#clad)" d="M160 194H870V300H160z M160 431L325 371L490 431V535H160Z M585 431L750 371L915 431V535H585Z"/>
+<path fill="#c5d0cc" d="M145 194H885L870 136H160Z"/>
+<path stroke-width="0.7" d="M160 136v58"/><path stroke-width="0.7" d="M176 136v58"/><path stroke-width="0.7" d="M192 136v58"/><path stroke-width="0.7" d="M208 136v58"/><path stroke-width="0.7" d="M224 136v58"/><path stroke-width="0.7" d="M240 136v58"/><path stroke-width="0.7" d="M256 136v58"/><path stroke-width="0.7" d="M272 136v58"/><path stroke-width="0.7" d="M288 136v58"/><path stroke-width="0.7" d="M304 136v58"/><path stroke-width="0.7" d="M320 136v58"/><path stroke-width="0.7" d="M336 136v58"/><path stroke-width="0.7" d="M352 136v58"/><path stroke-width="0.7" d="M368 136v58"/><path stroke-width="0.7" d="M384 136v58"/><path stroke-width="0.7" d="M400 136v58"/><path stroke-width="0.7" d="M416 136v58"/><path stroke-width="0.7" d="M432 136v58"/><path stroke-width="0.7" d="M448 136v58"/><path stroke-width="0.7" d="M464 136v58"/><path stroke-width="0.7" d="M480 136v58"/><path stroke-width="0.7" d="M496 136v58"/><path stroke-width="0.7" d="M512 136v58"/><path stroke-width="0.7" d="M528 136v58"/><path stroke-width="0.7" d="M544 136v58"/><path stroke-width="0.7" d="M560 136v58"/><path stroke-width="0.7" d="M576 136v58"/><path stroke-width="0.7" d="M592 136v58"/><path stroke-width="0.7" d="M608 136v58"/><path stroke-width="0.7" d="M624 136v58"/><path stroke-width="0.7" d="M640 136v58"/><path stroke-width="0.7" d="M656 136v58"/><path stroke-width="0.7" d="M672 136v58"/><path stroke-width="0.7" d="M688 136v58"/><path stroke-width="0.7" d="M704 136v58"/><path stroke-width="0.7" d="M720 136v58"/><path stroke-width="0.7" d="M736 136v58"/><path stroke-width="0.7" d="M752 136v58"/><path stroke-width="0.7" d="M768 136v58"/><path stroke-width="0.7" d="M784 136v58"/><path stroke-width="0.7" d="M800 136v58"/><path stroke-width="0.7" d="M816 136v58"/><path stroke-width="0.7" d="M832 136v58"/><path stroke-width="0.7" d="M848 136v58"/><path stroke-width="0.7" d="M864 136v58"/>
+<rect x="208" y="219" width="61" height="49" fill="#e5eeec"/><path d="M238 219v49"/><rect x="325" y="219" width="61" height="49" fill="#e5eeec"/><path d="M355 219v49"/><rect x="670" y="219" width="61" height="49" fill="#e5eeec"/><path d="M700 219v49"/><rect x="768" y="219" width="61" height="49" fill="#e5eeec"/><path d="M798 219v49"/>
+<path d="M473 300v-77h70v77M508 223v77M432 300v-85l76 -27 76 27v85M432 215h152"/>
+<path stroke-width="5" d="M145 437l180 -66 180 66M570 437l180 -66 180 66"/>
+<path fill="#e5eeec" d="M265 459h120v45H265zM690 459h120v45H690z"/>
+<path d="M325 459v45M750 459v45"/></g>
+<g font-size="14"><text x="160" y="327">01   /   FRONT</text><text x="160" y="561">02   /   LEFT</text><text x="585" y="561">03   /   RIGHT</text></g>
+<path stroke="#31474a" d="M22 589H1028 M646 589v69 M870 589v69"/>
+<text x="49" y="634" font-size="29">Exterior elevations</text><text x="673" y="618" font-size="14">08 MAR 2024</text><text x="673" y="641" font-size="13">DEMO   /   NTS</text><text x="902" y="637" font-size="38">A201</text></svg>

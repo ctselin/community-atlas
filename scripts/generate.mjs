@@ -108,6 +108,10 @@ const metricHeight = value => {
   return number > 0 && number <= 150 ? round(number) : null;
 };
 
+const colors = await readJson(root+'/roof-estimates.json').catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+  return {};
+});
 const buildings = [];
 const footprints = [];
 // Local massing estimates use WGS84 anchors and dimensions in metres.
@@ -141,17 +145,21 @@ for (const feature of [...features, ...estimates]) {
   const groundElevationM = sampleElevation(grid, ...coordinates);
   const refinement = updates[id] ?? {};
   const { verification, ...refinedFields } = refinement;
+  const estimate = colors[id];
+  const color = refinement.roofColor ?? estimate?.color ?? null;
   const version = createHash('sha256').update(JSON.stringify([GABLE_VERSION, geometry, refinement.heightM ?? heightM,
     refinement.groundElevationM ?? groundElevationM, refinement.model ?? null])).digest('hex').slice(0, 12);
   footprints.push({ type: 'Feature', id, properties: { id }, geometry });
   buildings.push({
     name: tags.name ?? null, heightM,
+    roofColor: color,
+    roofColorBasis: refinement.roofColor ? 'Public photos' : estimate ? 'Sentinel-2 · 2021 · ' + estimate.samples + ' pixels' : null,
     groundElevationM: groundElevationM === null ? null : round(groundElevationM, 1),
     roofType: tags['roof:shape'] ?? null, model: null,
     source: 'OpenStreetMap contributors', sourceKey, sourceUrl: `https://www.openstreetmap.org/${sourceKey}`,
     sourceCollectionDate: tags['source:date'] ?? null, sourceLastEdited: meta.timestamp ?? null,
     lastUpdated: acquisition.osm.acquiredAt.slice(0, 10), notes: null,
-    verification: { name: tags.name ? 'GIS Derived' : null, coordinates: 'GIS Derived', footprint: 'GIS Derived',
+    verification: { roofColor: color ? 'Estimated' : null, wallColor: refinement.wallColor ? 'Estimated' : null, name: tags.name ? 'GIS Derived' : null, coordinates: 'GIS Derived', footprint: 'GIS Derived',
       area: 'GIS Derived', height: taggedHeight ? 'GIS Derived' : 'Estimated',
       ground: groundElevationM === null ? null : 'GIS Derived', roof: tags['roof:shape'] ? 'GIS Derived' : null, ...verification },
     heightBasis: taggedHeight ? 'OSM height tag' : levels >= 1 && levels <= 20 ? '3.2 m per mapped storey' : 'Default 4.5 m massing',

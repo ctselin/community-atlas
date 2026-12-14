@@ -3,10 +3,13 @@ import { gablePlan, roofRise } from './gable.js';
 
 const C = window.Cesium;
 const normal = C.Color.fromCssColorString('#f1e4cf');
-const selectedColor = C.Color.fromCssColorString('#c35e39');
+const outlineColor = C.Color.fromCssColorString('#273e43');
 const roofColors = ['#d3c7b9', '#fffaf6'].map(color => C.Color.fromCssColorString(color));
-const redRoof = ['#833b36', '#c97563'].map(color => C.Color.fromCssColorString(color));
-const selectedRoofColors = ['#bc5b34', '#ee9863'].map(color => C.Color.fromCssColorString(color));
+const roofPalette = {
+  brick: ['#893f3b','#c66b59'], slate: ['#6a717a','#a9afb4'], silver: ['#a8a7a3','#ece9e4'],
+  blue: ['#566e87','#95b1c8'], sage: ['#526c5f','#8da493'], taupe: ['#947c69','#c7af99'],
+};
+const wallPalette = { barn:'#c46452', log:'#916749', rose:'#da9e94', ivory:'#fffaf5', sand:'#d3b999' };
 const footprintPosition = ([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat);
 const hierarchy = (rings, position = footprintPosition) => new C.PolygonHierarchy(
   rings[0].slice(0, -1).map(position),
@@ -20,6 +23,7 @@ export class Buildings {
     this.terrain = terrain;
     this.base = base;
     this.scene = scene;
+    this.colors = true;
     this.records = new Map(records.map(building => [building.id, building]));
     this.footprints = new Map(footprints.map(feature => [feature.id, feature.geometry]));
     this.roofs = new Map(records.map(({ id }) => [
@@ -49,7 +53,8 @@ export class Buildings {
     const edit = this.edits[id];
     if (!edit) return record;
     return { ...record, ...edit,
-      geometryVersion: edit.heightM !== record.heightM && !record.model
+      model: edit.heightM === record.heightM ? record.model : null,
+      geometryVersion: edit.heightM !== record.heightM
         ? `${record.geometryVersion}+local-${edit.heightM.toFixed(3)}` : record.geometryVersion,
       verification: { ...record.verification,
         name: edit.name === record.name ? record.verification.name : edit.name ? 'Estimated' : null,
@@ -84,6 +89,7 @@ export class Buildings {
 
   removeDetailedModel() {
     this.modelRequest++;
+    this.scene.canvas.removeAttribute("data-detail");
     this.pendingModel = false;
     if (!this.detailedModel) return;
     this.scene.primitives.remove(this.detailedModel);
@@ -93,7 +99,7 @@ export class Buildings {
 
   async loadDetailedModel(id) {
     const record = this.get(id);
-    if (!record.model?.uri || this.scene.mode !== C.SceneMode.SCENE3D) return;
+    if (!this.colors || !record.model?.uri || this.scene.mode !== C.SceneMode.SCENE3D) return;
     const request = ++this.modelRequest;
     this.pendingModel = true;
     const [lon, lat] = record.coordinates;
@@ -105,7 +111,7 @@ export class Buildings {
       const detail = await C.Model.fromGltfAsync({
         url: new URL(record.model.uri, this.base).href, modelMatrix,
         scale: record.model.scale ?? 1, id: this.entities.get(id)[0],
-        silhouetteColor: selectedColor, silhouetteSize: 2,
+        silhouetteColor: outlineColor, silhouetteSize: 0,
       });
       if (request !== this.modelRequest) {
         detail.destroy();
@@ -114,6 +120,7 @@ export class Buildings {
       const showDetail = () => {
         if (request !== this.modelRequest) return;
         this.entities.get(id)?.forEach(entity => { entity.show = false; });
+        this.scene.canvas.dataset.detail = id;
         this.scene.requestRender();
       };
       if (detail.ready) showDetail();
@@ -149,9 +156,9 @@ export class Buildings {
       const properties = { buildingId: id };
       const polygons = this.polygons(id);
       const is3D = this.scene.mode === C.SceneMode.SCENE3D;
-      const material = (color, highlight = selectedColor) => new C.ColorMaterialProperty(new C.CallbackProperty(
-        () => this.selected === id ? highlight : color, false,
-      ));
+      const wall = this.colors && wallPalette[record.wallColor] ? C.Color.fromCssColorString(wallPalette[record.wallColor]) : normal;
+      const palette = this.colors && roofPalette[record.roofColor];
+      const shades = palette ? palette.map(hex => C.Color.fromCssColorString(hex)) : roofColors;
 
       const entities = polygons.flatMap((rings, i) => {
         const minimum = Math.min(z, ...rings[0].map(point => this.terrain.sceneHeight(...point)));
@@ -164,7 +171,7 @@ export class Buildings {
           polygon: {
             hierarchy: hierarchy(rings), height: Math.min(eave - 0.02, Math.max(0.25, minimum - 0.6)),
             extrudedHeight: is3D ? eave : roof,
-            material: material(normal), outline: false,
+            material: wall, outline: false,
             arcType: C.ArcType.GEODESIC,
           },
         })];
@@ -174,14 +181,14 @@ export class Buildings {
         for (const ring of plan.walls) {
           parts.push(this.source.entities.add({ properties, wall: {
             positions: ring.map(footprintPosition), maximumHeights: ring.map(altitude),
-            minimumHeights: ring.map(() => eave), material: material(normal),
+            minimumHeights: ring.map(() => eave), material: wall,
           } }));
         }
         plan.slopes.forEach((slope, side) => {
           for (const roofRings of slope) {
             parts.push(this.source.entities.add({ properties, polygon: {
               hierarchy: hierarchy(roofRings, roofPosition), perPositionHeight: true,
-              material: material(record.roofColor === 'red' ? redRoof[side] : roofColors[side], selectedRoofColors[side]),
+              material: shades[side],
             } }));
           }
         });

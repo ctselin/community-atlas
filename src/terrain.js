@@ -149,9 +149,13 @@ export class Terrain {
           ring.forEach((p,i) => path[i ? 'lineTo' : 'moveTo'](...this.project(p)));
           path.closePath();
         }
-        for (let i=0; i<8; i++) {
-          ctx.setTransform(1,0,0,1,-h*i/7,h*i/16);
-          ctx.fillStyle = 'rgba(255,0,0,0.24)';
+        ctx.resetTransform();
+        ctx.strokeStyle = 'rgba(255,0,0,0.82)';
+        ctx.lineWidth = 1.35;
+        ctx.stroke(path);
+        for (let i=0; i<6; i++) {
+          ctx.setTransform(1,0,0,1,-h*i/12,h*i/27);
+          ctx.fillStyle = 'rgba(255,0,0,' + (0.36-i*0.05) + ')';
           ctx.fill(path, 'evenodd');
         }
       }
@@ -163,7 +167,7 @@ export class Terrain {
     for (const { point, height } of this.trees ?? []) {
       const [x,y] = this.project(point);
       ctx.moveTo(x,y);
-      ctx.ellipse(x-height*0.36,y+height*0.16,height*0.49,height*0.16,-0.42,0,2*Math.PI);
+      ctx.ellipse(x-height*0.19,y+height*0.08,height*0.29,height*0.16,-0.42,0,2*Math.PI);
     }
     ctx.fill();
     this.material.uniforms.shadeMask = mask;

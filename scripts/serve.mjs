@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const root = resolve('dist');
 const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json', '.geojson': 'application/geo+json', '.bin': 'application/octet-stream',
+  '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.json': 'application/json', '.geojson': 'application/geo+json', '.bin': 'application/octet-stream',
   '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
 };
 export function serve(port = 0) {

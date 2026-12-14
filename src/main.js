@@ -1,3 +1,5 @@
+import { mapFeedback } from './feedback.js';
+import { recordViewer } from './records.js';
 import { woodland } from './woodland.js';
 import { Buildings, formatHeight } from './buildings.js';
 import { FEET_PER_METER } from './geography.js';
@@ -151,16 +153,33 @@ async function initialize() {
 
   const choiceList = $('building-list');
   for (const record of metadata) {
-    const option = new Option(record.name ?? '', record.id);
-    choiceList.append(option);
+    choiceList.append(new Option(record.name ?? '', record.id));
+    if (record.name) choiceList.append(new Option(record.id,record.name));
+    for (const alias of record.aliases ?? []) choiceList.append(new Option(record.name,alias));
   }
   function setInspector(id) {
+    if (entryActive && (id !== buildings.selected || !buildings.get(id).model?.entryView || !buildings.colors)) {
+      navigation.focus(buildings.get(buildings.selected).coordinates, 92);
+      resetEntry();
+    }
     buildings.select(id);
     $('inspector').hidden = !id;
     if (!id) return;
     const item = buildings.get(id);
+    $('entry-view').hidden = !item.model?.entryView || !buildings.colors;
+    $('quick-facts').replaceChildren();
+    for (const [key,value] of [
+      ['Footprint', format(item.footprintAreaM2 * FEET_PER_METER ** 2) + ' sq ft' + (item.verification.footprint==='Estimated' ? ' · est.' : '')],
+      ['Height', formatHeight(item.heightM,1) + (item.verification.height==='Estimated' ? ' · est.' : '')],
+    ]) {
+      const dt=document.createElement('dt'), dd=document.createElement('dd');
+      dt.textContent=key;
+      dd.textContent=value;
+      $('quick-facts').append(dt,dd);
+    }
+    $('building-id').textContent = item.id + (item.verification.name === 'Estimated' ? ' · Name estimated' : '');
     $('building-title').textContent = item.name ?? 'Unnamed building';
-    $('building-id').textContent = item.id;
+
     const fields = [
       ...(item.nameSourceUrl ? [['Name source', item.nameSource, item.verification.name, item.nameSourceUrl]] : []),
       ...(item.verification.coordinates === 'Estimated' ? [['Location', 'Approximate', 'Estimated']] : []),
@@ -168,8 +187,9 @@ async function initialize() {
       ['Orientation', item.orientationDegrees == null ? 'Unknown' : `${item.orientationDegrees}° true`, item.verification.footprint],
       ['Height', formatHeight(item.heightM, 1), [item.verification.height, item.heightBasis].filter(Boolean).join(' · ')],
       ['Ground', formatHeight(item.groundElevationM, 1), item.verification.ground ? `${item.verification.ground} · ${config.terrain.verticalDatum}` : null],
+      ['Roof color', item.roofColor ?? 'Unknown', item.roofColor ? 'Estimated · '+item.roofColorBasis : 'Neutral model'],
       ['Source roof', item.roofType ?? 'Unknown', item.verification.roof],
-      ['Model roof', 'Gabled', 'Estimated procedural form'],
+      ['Model roof', 'Gabled', item.model?.entryView ? 'Estimated exterior from photos' : 'Estimated procedural form'],
       ['Source', item.source, null, item.sourceUrl],
       ['Collection', item.sourceCollectionDate ?? 'Unknown'],
       ['Updated', item.lastUpdated ?? 'Unknown', item.localEdit ? 'Browser-local edit' : null],
@@ -218,7 +238,7 @@ async function initialize() {
     sources.buildings.show = true;
     document.querySelector('[data-layer="buildings"]').checked = true;
     setInspector(found.id);
-    navigation.focus(found.coordinates);
+    focusBuilding(found);
   });
   $('edit-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -279,6 +299,11 @@ async function initialize() {
       sources.airport.show = checked;
     }
     if (dataset.layer === 'buildings') terrain.material.uniforms.showBuildings = Number(checked);
+    if (dataset.layer === 'colors') {
+      buildings.colors = checked;
+      buildings.rebuild();
+      if (buildings.selected) setInspector(buildings.selected);
+    }
     if (dataset.layer === 'trees') trees?.toggle(checked);
     if (dataset.layer === 'contours') terrain.setContours(checked);
     if (sources[dataset.layer]) sources[dataset.layer].show = checked;
@@ -300,17 +325,38 @@ async function initialize() {
     if (measurements.mode) measurements.pick(pointAt(position), id);
     else {
       setInspector(id ?? null);
-      if (id) navigation.focus(buildings.get(id).coordinates);
+      if (id && !entryActive) focusBuilding(buildings.get(id));
     }
     scene.requestRender();
   });
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !$('records').open) {
       if (measurements.mode) measurements.reset();
       else setInspector(null);
     }
   });
 
+  let entryActive = false;
+  recordViewer(() => buildings.get(buildings.selected));
+  mapFeedback(scene, buildings, () => !entryActive && !measurements.mode && sources.buildings.show);
+  function resetEntry() {
+    entryActive = false;
+    $('entry-view').textContent = 'View entrance';
+  }
+  function focusBuilding(item) {
+    resetEntry();
+    navigation.focus(item.coordinates, item.model?.entryView ? 92 : undefined);
+  }
+  $('entry-view').addEventListener('click', () => {
+    const item = buildings.get(buildings.selected);
+    if (entryActive) return focusBuilding(item);
+    navigation.entrance(item);
+    entryActive = true;
+    $('entry-view').textContent = 'Back to site view';
+    if (matchMedia('(max-width: 760px)').matches) setPanel(false);
+  });
+  $('home').addEventListener('click', resetEntry);
+  $('extent').addEventListener('click', resetEntry);
   $('home').addEventListener('click', navigation.home);
   $('extent').addEventListener('click', navigation.extent);
   $('zoom-in').addEventListener('click', () => navigation.zoom(0.75));
@@ -339,8 +385,13 @@ async function initialize() {
   scene.postRender.addEventListener(updateScale);
   const requested = new URLSearchParams(location.search).get('building');
   if (buildings.records.has(requested)) {
-    navigation.focus(buildings.get(requested).coordinates);
     setInspector(requested);
+    focusBuilding(buildings.get(requested));
+    if (new URLSearchParams(location.search).get('view') === 'entry' && !$('entry-view').hidden) {
+      $('entry-view').click();
+    }
+    const demo = new URLSearchParams(location.search).get('demo');
+    if (demo === 'drawings' || demo === 'facilities') $(demo).click();
   } else navigation.home();
   // Data downloads can finish before Cesium's asynchronous polygon batches.
   const ready = scene.postRender.addEventListener(() => {
